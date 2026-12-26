@@ -1,0 +1,430 @@
+"""Public GET endpoints. Cache raw bytes before parsing into application records."""
+
+import gzip
+import json
+import re
+import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date, datetime, timedelta, timezone
+from functools import lru_cache
+from types import SimpleNamespace
+from typing import Any
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+import yaml
+
+from engines.registry import ENGINES
+from normalizer import ROOT, Block, D, Frozen, check, digest, report
+from sector_policy import reserved
+from store import Store
+
+VN = timezone(timedelta(hours=7))
+VND = "https://api-finfo.vndirect.com.vn/v4/"
+CAFE = "https://cafef.vn/du-lieu/Ajax/"
+VC = "https://trading.vietcap.com.vn/api/iq-insight-service/v1/company/"
+PLAY = yaml.safe_load((ROOT / "sector_playbooks.yaml").read_text("utf8"))
+CONFIG = yaml.safe_load((ROOT / "config.yaml").read_text("utf8"))
+FROZEN = "Windows · 22/12/2026"
+ONLINE = "Trực tuyến"
+SECTIONS = {"IS": "INCOME_STATEMENT", "BS": "BALANCE_SHEET", "CF": "CASH_FLOW"}
+
+
+def now() -> datetime:
+    return datetime.now(VN)
+
+
+def cutoff(t):
+    return t.date() if (t.hour, t.minute) >= (15, 15) else t.date() - timedelta(days=1)
+
+
+@lru_cache(maxsize=1)
+def frozen():
+    return Frozen()
+
+
+def fetch(url):
+    headers = {"User-Agent": "Mozilla/5.0", "Accept": "*/*"}
+    if url.startswith(VC):
+        headers.update(
+            Origin="https://trading.vietcap.com.vn", Referer="https://trading.vietcap.com.vn/"
+        )
+    for i in range(2):
+        try:
+            with urlopen(Request(url, headers=headers), timeout=17) as r:
+                data = r.read(24_000_001)
+                check(0 < len(data) <= 24_000_000, "Phản hồi vượt giới hạn")
+                return data
+        except HTTPError as exc:
+            if exc.code in (403, 429):
+                raise Block("Nguồn giới hạn truy cập HTTP " + str(exc.code)) from None
+            if exc.code not in (502, 503, 504) or i:
+                raise
+        except OSError:
+            if i:
+                raise
+        time.sleep(1.5)
+
+
+def sector(s: str, code: str) -> str:
+    group = reserved(s, code)
+    if group:
+        return group if PLAY[group]["enabled"] else "SKIP"
+    if s in PLAY["override"]:
+        return str(PLAY["override"][s])
+    for book in reversed(ENGINES):
+        if code in PLAY[book]["icb"].split():
+            return book
+    return "SKIP"
+
+
+def validate_raw(key, b):
+    part = key.split(":")[-1]
+    if part == "vs":
+        check(
+            ("<title>" + key.split(":")[0] + ":") in b.decode("utf-8-sig"), "Vietstock trả sai mã"
+        )
+    elif part.startswith("news"):
+        check(b"divEvents" in b, "Không nhận diện được trang tin CafeF")
+    else:
+        obj = json.loads(b)
+        if part in SECTIONS:
+            check(
+                obj["data"]["years"]
+                and all(x["ticker"] == key.split(":")[0] for x in obj["data"]["years"]),
+                "BCTC rỗng hoặc sai mã",
+            )
+        elif part == "cafe":
+            check(obj["Data"]["Data"], "CafeF thiếu giá")
+        else:
+            check(obj.get("data") or part == "tape", "Nguồn trả rỗng")
+            check(
+                obj.get("totalPages", 1) <= 1 or part in ("shares", "price"), "Thiếu trang dữ liệu"
+            )
+    return b
+
+
+class Feed:
+    def __init__(
+        self, store: Store, mode: str, force: bool = False, loader: Callable[[str], bytes] = fetch
+    ) -> None:
+        self.store, self.mode, self.force, self.loader = store, mode, force, loader
+        self.demo = mode == FROZEN
+        self.limit = D if self.demo else cutoff(now())
+        self.memo: dict[str, bytes] = {}
+        self.meta: dict[str, Any] = {}
+        self.stale: list[str] = []
+        self.calls = 0
+
+    def get(self, key: str, url: str, ttl: int, sample: Any = None, archive: Any = None) -> bytes:
+        if key in self.memo:
+            return self.memo[key]
+        tag = self.mode + "|" + key
+        row = self.store.get(tag)
+        if not row or (not self.demo and (self.force or time.time() - row[1] > ttl)):
+            try:
+                if self.demo:
+                    check(sample is not None, "Mã ngoài bộ Windows")
+                    b = sample()
+                else:
+                    self.calls += 1
+                    b = self.loader(url)
+                validate_raw(key, b)
+                row = self.store.put(tag, "fixture:" + key if self.demo else url, b, archive)
+            except (ValueError, OSError, KeyError, IndexError, TypeError) as e:
+                if not row:
+                    raise Block(f"{key} · {str(e)[:140]}") from None
+                self.stale.append(key)
+        self.meta[key] = {
+            "sha256": row[2],
+            "time": datetime.fromtimestamp(row[1], VN).isoformat(),
+            "url": ("fixture:" + key if self.demo else url),
+            "stale": key in self.stale,
+        }
+        self.memo[key] = row[0]
+        return row[0]
+
+    def extra(self, name):
+        b = (ROOT / "sample" / (name + ".gz")).read_bytes()
+        sig = json.loads((ROOT / "sample/manifest.json").read_bytes())["files"][name + ".gz"]
+        check(digest(b) == sig, "Sai checksum dữ liệu bổ sung")
+        return gzip.decompress(b)
+
+    def catalog(self):
+        a = json.loads(
+            self.get(
+                "stocks",
+                VND + "stocks?q=floor:HOSE~type:STOCK~status:listed&size=1500",
+                86400,
+                lambda: self.extra("stocks"),
+            )
+        )["data"]
+        b = json.loads(
+            self.get(
+                "icb", VND + "industry_classification?size=1000", 86400, lambda: self.extra("icb")
+            )
+        )["data"]
+        codes = {
+            s.strip(): (i["industryCode"], i["vietnameseName"])
+            for i in b
+            if str(i["industryLevel"]) == "4"
+            for s in (i.get("codeList") or "").split(",")
+        }
+        result = {}
+        for r in a:
+            s = r["code"]
+            if (
+                r["floor"] == "HOSE"
+                and r["type"] == "STOCK"
+                and r["status"] == "listed"
+                and re.fullmatch("[A-Z0-9]{3}", s)
+            ):
+                code, label = codes.get(s, ("", "Chưa phân ngành"))
+                result[s] = dict(
+                    name=r["companyName"], icb=code, industry=label, book=sector(s, code)
+                )
+        return result
+
+    def tape(self) -> tuple[list[str], dict[str, dict[str, Any]]]:
+
+        if self.demo:
+            rows = json.loads(self.get("tape", "", 0, lambda: self.extra("hose")))["data"]
+        else:
+            days, _previous = self.store.tape(str(self.limit))
+            start = (
+                days[1]
+                if len(days) == 20 and not self.force
+                else str(self.limit - timedelta(days=44))
+            )
+            start = max(start, str(self.limit - timedelta(days=44)))
+            url = (
+                VND
+                + f"stock_prices?q=floor:HOSE~date:gte:{start}~type:STOCK&sort=date:desc&size=20000"
+            )
+            try:
+                b = self.get(
+                    str(self.limit) + ":tape",
+                    url,
+                    1800 if days and days[0] == str(self.limit) else 300,
+                )
+                fresh = [
+                    x
+                    for x in json.loads(b)["data"]
+                    if x["floor"] == "HOSE"
+                    and x["type"] == "STOCK"
+                    and x["date"] <= str(self.limit)
+                ]
+                check(fresh, "Không có phiên mới hợp lệ")
+                self.store.save_tape(fresh)
+            except Block:
+                if len(days) < 20:
+                    raise
+                self.stale.append("tape")
+            _, rows = self.store.tape(str(self.limit))
+        dates = sorted({x["date"] for x in rows if x["date"] <= str(self.limit)}, reverse=True)[:20]
+        check(len(dates) == 20, "Chưa đủ lịch 20 phiên")
+        check(
+            (self.limit - datetime.fromisoformat(dates[0]).date()).days <= 6,
+            "Lịch giao dịch quá cũ",
+        )
+        result: dict[str, dict[str, object]] = {}
+        for r in rows:
+            if r["date"] in dates and r["floor"] == "HOSE" and r["type"] == "STOCK":
+                result.setdefault(r["code"], {})[r["date"]] = r
+        return dates, result
+
+    def news_page(self, s: str, page: int) -> str:
+        check(not self.demo and 2 <= page <= 10 and re.fullmatch("[A-Z0-9]{3}", s), "PAGE")
+        url = (
+            CAFE
+            + f"Events_RelatedNews_New.aspx?symbol={s}&floorID=0&configID=0&PageIndex={page}&PageSize=50&Type=0"
+        )
+        key = f"{s}:news{page}"
+        raw = self.get(key, url, 1800)
+        check(key not in self.stale, "STALE_NEWS")
+        return str(raw.decode("utf-8-sig"))
+
+    def source(self, s: str, k: str) -> Any:
+        check(bool(re.fullmatch("[A-Z0-9]{3}", s)), "Mã không hợp lệ")
+        if k in SECTIONS:
+            url = VC + s + "/financial-statement?section=" + SECTIONS[k]
+            ttl = 6 * 3600
+        else:
+            url, ttl = {
+                "price": (VND + f"stock_prices?q=code:{s}&sort=date:desc&size=25", 300),
+                "shares": (
+                    VND
+                    + f"ratios?q=code:{s}~ratioCode:OUTSTANDING_SHARES&sort=reportDate:desc&size=12",
+                    3600,
+                ),
+                "vs": (f"https://finance.vietstock.vn/{s}-ctcp.htm", 3600),
+                "cafe": (
+                    CAFE
+                    + f"PageNew/DataHistory/PriceHistory.ashx?Symbol={s}&StartDate=&EndDate=&PageIndex=1&PageSize=25",
+                    300,
+                ),
+                "news": (
+                    CAFE
+                    + f"Events_RelatedNews_New.aspx?symbol={s}&floorID=0&configID=0&PageIndex=1&PageSize=50&Type=0",
+                    1800,
+                ),
+            }[k]
+
+        def sample():
+            if s == "NKG":
+                from risk import frozen_file
+
+                return frozen_file(s if k == "price" else k)
+            if s in ("TCB", "ACB", "GVR"):
+                index = (ROOT / "fixtures/V21.json").read_bytes()
+                check(
+                    digest(index)
+                    == "8414307327919b99623bc78296d67a0f9d54270348703477b0e4e3ba49e76259",
+                    "V21_INDEX",
+                )
+                file = s + k + (".html" if k in ("news", "vs") else ".json")
+                b = (ROOT / "fixtures/v21" / file).read_bytes()
+                check(digest(b) == json.loads(index)["files"][file]["sha256"], "V21_CHECKSUM")
+                return b
+            if s in ("VCB", "MBB", "KDH", "NLG"):
+                from v2_replay import ROOT as raw_dir
+                from v2_replay import verify
+
+                verify()
+                if k == "news":
+                    return self.extra(s)
+                return (raw_dir / (s + k + (".html" if k == "vs" else ".json"))).read_bytes()
+            if k == "news":
+                return self.extra(s)
+            name = s + "_" + k + (".html" if k == "vs" else ".json")
+            check(name in frozen().files, "Không có mã này trong ZIP Windows")
+            import zipfile
+
+            from normalizer import ZIP
+
+            with zipfile.ZipFile(ZIP) as z:
+                return z.read(name)
+
+        try:
+            b = self.get(
+                s + ":" + ("fresh:news" if k == "news" and not self.demo else k),
+                url,
+                ttl,
+                sample,
+                (s, k) if k in SECTIONS else None,
+            )
+        except Block:
+            if self.demo or k != "price":
+                raise
+            dates, tape = self.tape()
+            check("tape" not in self.stale and s in tape, "Không có bảng giá mới đúng sàn")
+            return {"data": [tape[s][d] for d in dates if d in tape[s]]}
+        return b.decode("utf-8-sig") if k in ("vs", "news") else json.loads(b)
+
+    def reports(self, s: str, book: str, day: date) -> SimpleNamespace:
+        check(
+            book in ENGINES
+            or book in ("BANK", "REAL_ESTATE", "BROKER", "INSURER", "TECH", "BUILD", "INFRA"),
+            "SKIP · Ngoài phạm vi",
+        )
+        sections = ("IS", "BS") if book == "BANK" else tuple(SECTIONS)
+        files = {s + "_" + k + ".json": self.source(s, k) for k in sections}
+        db = SimpleNamespace(symbol=s, asof=day, book=book, files=files)
+        common = None
+        for k in sections:
+            years = {
+                x["yearReport"]
+                for x in files[s + "_" + k + ".json"]["data"]["years"]
+                if x.get("lengthReport") == 5
+                and x.get("publicDate")
+                and x["publicDate"][:10] <= str(day)
+                and x["yearReport"] < day.year
+            }
+            common = years if common is None else common & years
+        check(bool(common), "Không có đủ BCTC năm")
+        db.fy = max(common or set())
+        for k in sections:
+            report(db, s, k, db.fy, 5)
+
+        db.latest_quarter = None
+        try:
+            candidates = []
+            for section in sections:
+                rows = files[s + "_" + section + ".json"]["data"].get("quarters") or []
+                for r in rows:
+                    y, q = r["yearReport"], r["lengthReport"]
+                    if (
+                        r["ticker"] != s
+                        or type(y) is not int
+                        or type(q) is not int
+                        or not 1 <= q <= 4
+                    ):
+                        raise ValueError("QUARTER")
+                    if r.get("publicDate") and date.fromisoformat(r["publicDate"][:10]) <= day:
+                        candidates.append((y, q))
+            db.latest_quarter = max(candidates, default=None)
+        except (KeyError, TypeError, ValueError, AttributeError):
+            db.latest_quarter = None
+        return db
+
+    def detail(self, s: str) -> SimpleNamespace:
+        catalog = self.catalog()
+        check(s in catalog, "Không tìm thấy cổ phiếu đang giao dịch trên HOSE, HNX hoặc UPCOM")
+        info = catalog[s]
+        exchange = info.get("floor", "HOSE")
+        self.floor = exchange
+        check(info["book"] != "SKIP", "SKIP · " + info["industry"] + " ngoài phạm vi")
+        if not self.demo:
+            with ThreadPoolExecutor(max_workers=3) as pool:
+                list(pool.map(lambda key: self.source(s, key), ("price", "cafe", "IS")))
+                self.source(s, "BS")
+        price = self.source(s, "price")
+        cafe = self.source(s, "cafe")
+        days = sorted(
+            [
+                r["date"]
+                for r in price["data"]
+                if r["date"] <= str(self.limit)
+                and r["floor"] == exchange
+                and r["nmVolume"] > 0
+                and r["code"] == s
+                and r["type"] == "STOCK"
+            ],
+            reverse=True,
+        )
+        check(days and len(set(days)) == len(days), "Thiếu phiên hoặc trùng giá")
+        day = datetime.fromisoformat(days[0]).date()
+        check((self.limit - day).days <= 6, "Giá đã cũ, ngừng định giá")
+        other = [
+            datetime.strptime(r["Ngay"], "%d/%m/%Y").date()
+            for r in cafe["Data"]["Data"]
+            if r["Symbol"] == s and r.get("KhoiLuongKhopLenh", 1) > 0
+        ]
+        check(
+            max((d for d in other if d <= self.limit), default=None) == day,
+            "Lệch phiên giữa CafeF và VNDIRECT",
+        )
+        db = self.reports(s, info["book"], day)
+        db.zero_sessions = [
+            r["date"]
+            for r in price["data"]
+            if str(day) < r["date"] <= str(self.limit) and r["floor"] == exchange and r["code"] == s
+        ]
+        for part, ext in (("shares", "json"), ("vs", "html")):
+            try:
+                db.files[f"{s}_{part}.{ext}"] = self.source(s, part)
+            except (KeyError, OSError, ValueError, TypeError):
+                db.files[f"{s}_{part}.{ext}"] = {"data": []} if part == "shares" else ""
+        db.info = info
+        db.price_dates = days
+        db.files.update(
+            {
+                s + "_price.json": price,
+                s + "_cafe.json": cafe,
+            }
+        )
+        db.mode = self.mode
+        db.provenance = dict(self.meta)
+        db.fallback = list(self.stale)
+        return db

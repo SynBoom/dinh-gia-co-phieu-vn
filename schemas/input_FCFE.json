@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HOSE FCFE input",
+  "type": "object",
+  "properties": {
+    "symbol": {
+      "type": "string"
+    },
+    "as_of": {
+      "type": "string"
+    },
+    "book": {
+      "type": "string",
+      "enum": [
+        "FCFE"
+      ]
+    },
+    "report_end": {
+      "type": "string"
+    },
+    "metrics": {
+      "type": "object",
+      "properties": {
+        "CFO_NI": {
+          "type": "number"
+        },
+        "inventory_turns": {
+          "type": "number"
+        },
+        "gross_margin": {
+          "type": "number"
+        },
+        "capex_da": {
+          "type": "number"
+        },
+        "FCFE_FY": {
+          "type": "number"
+        },
+        "owner_earnings_proxy": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "CFO_NI",
+        "inventory_turns",
+        "gross_margin",
+        "capex_da",
+        "FCFE_FY",
+        "owner_earnings_proxy"
+      ],
+      "additionalProperties": false
+    },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 0
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "NOTICE_FCFF",
+            "NOTICE_FCFE",
+            "ENERGY",
+            "CAPACITY",
+            "GUARANTEE",
+            "INVENTORY",
+            "EXPANSION"
+          ]
+        },
+        "url": {
+          "type": "string"
+        },
+        "published": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "symbol",
+        "kind",
+        "url",
+        "published",
+        "summary"
+      ],
+      "additionalProperties": false
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "allowed_warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "HEAVY_CAPEX",
+          "LOW_SPEND",
+          "CASH_GAP",
+          "NEGATIVE_FCFF",
+          "STALE"
+        ]
+      },
+      "minItems": 1
+    },
+    "growth_options": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "HOLD",
+          "UP",
+          "DOWN"
+        ]
+      },
+      "minItems": 1
+    },
+    "margin_options": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "HOLD",
+          "UP",
+          "DOWN"
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "symbol",
+    "as_of",
+    "book",
+    "report_end",
+    "metrics",
+    "flags",
+    "event",
+    "questions",
+    "allowed_warnings",
+    "growth_options",
+    "margin_options"
+  ],
+  "additionalProperties": false
+}

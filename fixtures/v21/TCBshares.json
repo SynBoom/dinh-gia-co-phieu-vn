@@ -1,0 +1,12 @@
+{
+  "source": "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:TCB~ratioCode:OUTSTANDING_SHARES&sort=reportDate:desc&size=12",
+  "kind": "prior VNDIRECT extract",
+  "data": [
+    {
+      "code": "TCB",
+      "ratioCode": "OUTSTANDING_SHARES",
+      "reportDate": "2026-09-30",
+      "value": 7086240414
+    }
+  ]
+}

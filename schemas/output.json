@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HOSE review",
+  "type": "object",
+  "properties": {
+    "symbol": {
+      "type": "string"
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "impact": {
+          "type": "string",
+          "enum": [
+            "NOTICE_FCFF",
+            "NOTICE_FCFE",
+            "ENERGY",
+            "CAPACITY",
+            "GUARANTEE",
+            "INVENTORY",
+            "EXPANSION"
+          ]
+        }
+      },
+      "required": [
+        "ref",
+        "impact"
+      ],
+      "additionalProperties": false
+    },
+    "warning": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "HEAVY_CAPEX",
+            "LOW_SPEND",
+            "CASH_GAP",
+            "NEGATIVE_FCFF",
+            "STALE"
+          ]
+        },
+        "metric": {
+          "type": "string",
+          "enum": [
+            "CFO_NI",
+            "FCFF_FY",
+            "capex_da",
+            "report_end"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "metric"
+      ],
+      "additionalProperties": false
+    },
+    "growth": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "metric": {
+          "type": "string",
+          "enum": [
+            "ROIC",
+            "CFO_NI",
+            "gross_margin"
+          ]
+        },
+        "band": {
+          "type": "string",
+          "enum": [
+            "HOLD",
+            "UP",
+            "DOWN"
+          ]
+        }
+      },
+      "required": [
+        "ref",
+        "metric",
+        "band"
+      ],
+      "additionalProperties": false
+    },
+    "margin": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "metric": {
+          "type": "string",
+          "enum": [
+            "ROIC",
+            "CFO_NI",
+            "gross_margin"
+          ]
+        },
+        "band": {
+          "type": "string",
+          "enum": [
+            "HOLD",
+            "UP",
+            "DOWN"
+          ]
+        }
+      },
+      "required": [
+        "ref",
+        "metric",
+        "band"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "symbol",
+    "event",
+    "warning",
+    "growth",
+    "margin"
+  ],
+  "additionalProperties": false
+}

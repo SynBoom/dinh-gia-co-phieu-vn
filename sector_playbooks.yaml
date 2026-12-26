@@ -1,0 +1,95 @@
+FCFF:
+  models: [FCFF, Owner Earnings]
+  discount: WACC
+  investors: [Graham, Buffett, Damodaran]
+  focus: "So lợi nhuận trên vốn đầu tư với chi phí vốn, xem biên lợi nhuận qua chu kỳ và tách chi phí duy trì khỏi đầu tư mở rộng."
+  name: Sản xuất
+  icb: "1353 1357 1733 1737 1753 1755 1757 2353 2723 2733 2737 2753 2757 3353 3355 3357 3533 3535 3537 3577 3722 3724 3726 3743 3745 3747 3763 3765 3767 3785 4535 4537 4577 9576"
+FCFE:
+  models: [FCFE, Owner Earnings]
+  discount: Ke
+  investors: [Lynch, Fisher, Buffett]
+  focus: "Xem hàng bán nhanh hay chậm, lãi gộp, tiền thực thu so với lợi nhuận và chi phí thuê mặt bằng."
+  name: Bán lẻ và phân phối
+  icb: "5333 5337 5371 5373 5375 5379"
+override:
+  DGW: FCFE
+  PNJ: FCFE
+  MWG: FCFE
+  FRT: FCFE
+  HPG: FCFF
+  VNM: FCFF
+  BMP: FCFF
+  DPM: FCFF
+BANK:
+  name: Ngân hàng
+  investors: [Damodaran]
+  focus: "So lợi nhuận trên vốn chủ với mức sinh lời cổ đông yêu cầu, kiểm tra nợ xấu và dự phòng."
+  models: [Thu nhập thặng dư (RI), Chiết khấu cổ tức (DDM), P/B theo ROE]
+  offline_engine: BANK
+  methods: [RI, DDM]
+  discount: Ke
+  required: [ROE, P/B]
+  forbidden: [FCFF, FCFE, EBITDA]
+  enabled: true
+REAL_ESTATE:
+  name: Bất động sản
+  investors: [Graham, Klarman]
+  focus: "So giá với vốn sổ sách và khả năng sinh lời, kiểm tra dự án tồn kho, tiền khách trả trước, nợ vay và dòng tiền kinh doanh."
+  models: [P/B theo ROE, Điều chỉnh quỹ đất tùy chọn (RNAV)]
+  offline_engine: REAL_ESTATE
+  methods: [RNAV, P/B]
+  required: [RNAV, P/B, ROE, leverage, bsa15, short_term_advances, CFO]
+  default_basis: book_pb_roe
+  land_delta_billion: 0
+  guide:
+    label: Giá trị chênh lệch định giá lại quỹ đất / dự án (tỷ đồng) [RNAV]
+    help: Để 0 nếu không điều chỉnh. Chỉ nhập phần chênh lệch ròng sau thuế và nghĩa vụ thuộc cổ đông mẹ chưa phản ánh vào lợi nhuận hiện tại. Có thể âm. Xem Thuyết minh Hàng tồn kho / Dự án dở dang trong BCTC trên website doanh nghiệp hoặc Vietstock/CafeF. Không nhập toàn bộ giá dự án.
+  forbidden: [FCFF, FCFE, DCF_5Y]
+  enabled: true
+
+guidance:
+  shares:
+    label: Xác nhận số cổ phiếu đang lưu hành thực tế (cổ phiếu)
+    help: Tra Hồ sơ doanh nghiệp tại Vietstock, CafeF hoặc công bố HOSE đúng ngày giá. Dùng số đang lưu hành, không dùng số niêm yết, bình quân hoặc vốn điều lệ chia 10.000 đồng.
+  pdf:
+    label: Thuyết minh báo cáo tài chính hợp nhất (PDF)
+    help: Tải miễn phí tại mục Quan hệ cổ đông của doanh nghiệp hoặc tab Tài liệu trên Vietstock / CafeF. Chọn đúng kỳ và xem phần nợ xấu hoặc dự án dở dang. Số trích xuất phải được xác nhận trước khi dùng.
+  alerts:
+    VCB: VCB đã điều chỉnh số năm 2025 theo Kiểm toán Nhà nước trong báo cáo quý III/2026. Mẫu Cổng 1 khớp 9/9 chỉ tiêu đã trình bày lại. Không dùng bản mới cho ngày trước công bố.
+    MBB: Mẫu MBB tại Cổng 1 lệch số cổ phiếu trên 0,1%. Cần xác nhận số lưu hành cùng ngày.
+    KDH: Mẫu KDH tại Cổng 1 lệch số cổ phiếu trên 0,1%. Cần xác nhận số lưu hành cùng ngày.
+  evidence:
+    VCB_FY2025:
+      scope: consolidated
+      original_published: "2026-03-27"
+      original_source: "https://staticfile.hsx.vn/Uploads/UploadDocuments/2447709/20260327%20-%20VCB%20-%20BCTC%20hop%20nhat%20kiem%20toan%20nam%202025.pdf"
+      revision_published: "2026-10-30"
+      source: "https://staticfile.hsx.vn/Uploads/UploadDocuments/2510515/20261030%20-%20VCB%20-%20BCTC%20Hop%20nhat%20Q3%202026.pdf"
+      pages: [2, 9, 10, 12]
+      sha256: 9c69b62c629e7c4d586535c99277bbc6c4ba785d04ff765371fea07ece5daa08
+BROKER:
+  name: Chứng khoán
+  investors: [Damodaran]
+  models: [P/B, RI]
+  focus: "So ROE bình quân 5 năm với chi phí vốn, kiểm tra lãi lỗ tự doanh và dư nợ cho vay."
+INSURER:
+  name: Bảo hiểm
+  investors: [Damodaran, Buffett]
+  models: [DDM, P/B]
+  focus: "So cổ tức bền vững với vốn mẹ, theo dõi phí thuần, bồi thường và dự phòng."
+INFRA:
+  name: Hạ tầng, điện, nước và vận tải
+  investors: [Graham, Buffett]
+  models: [FCFF, DDM]
+  focus: "Kiểm tra dòng tiền dài hạn sau đầu tư, nợ vay và khả năng duy trì cổ tức."
+TECH:
+  name: Công nghệ
+  investors: [Fisher, Lynch]
+  models: [FCFF, FCFE]
+  focus: "Đối chiếu tăng trưởng với dòng tiền thực và mức phụ thuộc vào vay mới."
+BUILD:
+  name: Xây dựng
+  investors: [Graham, Buffett]
+  models: [FCFF]
+  focus: "Kiểm tra phải thu khách hàng và khả năng chuyển lợi nhuận thành dòng tiền."

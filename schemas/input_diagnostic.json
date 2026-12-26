@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HOSE blocked accounting input",
+  "type": "object",
+  "properties": {
+    "symbol": {
+      "type": "string"
+    },
+    "book": {
+      "type": "string",
+      "enum": [
+        "FCFF",
+        "FCFE"
+      ]
+    },
+    "as_of": {
+      "type": "string"
+    },
+    "report_end": {
+      "type": "string"
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "symbol": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "NOTICE_FCFF",
+            "NOTICE_FCFE",
+            "ENERGY",
+            "CAPACITY",
+            "GUARANTEE",
+            "INVENTORY",
+            "EXPANSION"
+          ]
+        },
+        "url": {
+          "type": "string"
+        },
+        "published": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "symbol",
+        "kind",
+        "url",
+        "published",
+        "summary"
+      ],
+      "additionalProperties": false
+    },
+    "diagnostic": {
+      "type": "string",
+      "enum": [
+        "ACCOUNTING"
+      ]
+    },
+    "metrics": {
+      "type": "object",
+      "properties": {
+        "cfa19": {
+          "type": "number"
+        },
+        "cfa2": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "cfa19",
+        "cfa2"
+      ],
+      "additionalProperties": false
+    },
+    "allowed_warnings": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "CAPEX_SIGN",
+          "DA_SIGN"
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "symbol",
+    "book",
+    "as_of",
+    "report_end",
+    "event",
+    "diagnostic",
+    "metrics",
+    "allowed_warnings"
+  ],
+  "additionalProperties": false
+}

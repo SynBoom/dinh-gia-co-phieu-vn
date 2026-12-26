@@ -1,0 +1,434 @@
+[
+  {
+    "ticker": "HPG",
+    "basis": "TTM",
+    "settings": [
+      7,
+      11,
+      13,
+      0,
+      3
+    ],
+    "sha256": "32d4c7eff48ef82d5401d76083c6130b12ee2779572a2a615c0d9cd056483a4a"
+  },
+  {
+    "ticker": "HPG",
+    "basis": "TTM",
+    "settings": [
+      -10,
+      18,
+      20,
+      -1,
+      3
+    ],
+    "sha256": "9fe3f57fa273c468492c51f248e5c603ef4b39ccc652390dc0db4a3324f4d971"
+  },
+  {
+    "ticker": "HPG",
+    "basis": "TTM",
+    "settings": [
+      20,
+      9,
+      10,
+      2,
+      3
+    ],
+    "sha256": "d7c56bb509f81e34781be94eb8577f71db947a2eafddf5efaf49423afec8fe97"
+  },
+  {
+    "ticker": "HPG",
+    "basis": "FY",
+    "settings": [
+      7,
+      11,
+      13,
+      0,
+      3
+    ],
+    "sha256": "fe8c3ce6205c0f90b642c7fd17cce3e4f2632aad83be326697aaab4516d745df"
+  },
+  {
+    "ticker": "HPG",
+    "basis": "FY",
+    "settings": [
+      -10,
+      18,
+      20,
+      -1,
+      3
+    ],
+    "sha256": "6b82c8d70dc609034d48a6cf722f2035c6020cae99c3ab4a8431a021aa094bef"
+  },
+  {
+    "ticker": "HPG",
+    "basis": "FY",
+    "settings": [
+      20,
+      9,
+      10,
+      2,
+      3
+    ],
+    "sha256": "5714ab0bd45b68e0a1886cf604001d1e4669142389bdbf67407e5d382135b174"
+  },
+  {
+    "ticker": "VNM",
+    "basis": "TTM",
+    "settings": [
+      7,
+      11,
+      13,
+      0,
+      3
+    ],
+    "sha256": "254bb4e3708d30a1b25d3ba8de7201c46440ab8e9df745fef5f2bf503d6a11d8"
+  },
+  {
+    "ticker": "VNM",
+    "basis": "TTM",
+    "settings": [
+      -10,
+      18,
+      20,
+      -1,
+      3
+    ],
+    "sha256": "9a3a6c8bcebc67f338182e2950695a32ac1fde4330a1f33b627194883e083e45"
+  },
+  {
+    "ticker": "VNM",
+    "basis": "TTM",
+    "settings": [
+      20,
+      9,
+      10,
+      2,
+      3
+    ],
+    "sha256": "395d05046c56bf011431d11aad7d19ac94cd87866d173edf5d3898f4159cb05e"
+  },
+  {
+    "ticker": "VNM",
+    "basis": "FY",
+    "settings": [
+      7,
+      11,
+      13,
+      0,
+      3
+    ],
+    "sha256": "ee9ac2705b19972403c64d535253d5e384ba4276d1f0200ca45a2d7719928718"
+  },
+  {
+    "ticker": "VNM",
+    "basis": "FY",
+    "settings": [
+      -10,
+      18,
+      20,
+      -1,
+      3
+    ],
+    "sha256": "7054d712a4f9c9cc74d9183e7f1202522731627ade231db54b628e2d91a7f667"
+  },
+  {
+    "ticker": "VNM",
+    "basis": "FY",
+    "settings": [
+      20,
+      9,
+      10,
+      2,
+      3
+    ],
+    "sha256": "5331d44c02f4416529af08e218f274769d5c454b0d50c5cd1506c533a2035e0c"
+  },
+  {
+    "ticker": "MWG",
+    "basis": "TTM",
+    "settings": [
+      7,
+      11,
+      13,
+      0,
+      3
+    ],
+    "sha256": "73e9090f7090a749afcb2aa15cd5cf10a146fe3e6c06e6ee7d3bcb29c142d96c"
+  },
+  {
+    "ticker": "MWG",
+    "basis": "TTM",
+    "settings": [
+      -10,
+      18,
+      20,
+      -1,
+      3
+    ],
+    "sha256": "e5f569975c79bab71cd6c91c38318c86cc1f9ac80586cae947fd712b2e02e3ac"
+  },
+  {
+    "ticker": "MWG",
+    "basis": "TTM",
+    "settings": [
+      20,
+      9,
+      10,
+      2,
+      3
+    ],
+    "sha256": "001f017b85cc2a03c5633a12b5b43a7b05d560e8dea575f6141a3575066ed3fc"
+  },
+  {
+    "ticker": "MWG",
+    "basis": "FY",
+    "settings": [
+      7,
+      11,
+      13,
+      0,
+      3
+    ],
+    "sha256": "63f98e72400d7833e0a12d90d9387e4b0e596e5005e67ed5ce13ef647ae16751"
+  },
+  {
+    "ticker": "MWG",
+    "basis": "FY",
+    "settings": [
+      -10,
+      18,
+      20,
+      -1,
+      3
+    ],
+    "sha256": "dfddef961e6e96df2eee9c452c2ceecef7d960b09bf1989c8067b829b28319e3"
+  },
+  {
+    "ticker": "MWG",
+    "basis": "FY",
+    "settings": [
+      20,
+      9,
+      10,
+      2,
+      3
+    ],
+    "sha256": "584b7c3291c9f5ad695c498c147e47f2cdd10c19f4c77c7473d890e5de6dcf34"
+  },
+  {
+    "ticker": "PNJ",
+    "basis": "TTM",
+    "settings": [
+      7,
+      11,
+      13,
+      0,
+      3
+    ],
+    "sha256": "bd1ec26b87682b46c7fb84ed4321062acfe925aaad55d0fa6c2cee1717984ada"
+  },
+  {
+    "ticker": "PNJ",
+    "basis": "TTM",
+    "settings": [
+      -10,
+      18,
+      20,
+      -1,
+      3
+    ],
+    "sha256": "77736fb51dd76e539ff3a7bbaaf7109d322778212682d7ff102f58457c8f0fdb"
+  },
+  {
+    "ticker": "PNJ",
+    "basis": "TTM",
+    "settings": [
+      20,
+      9,
+      10,
+      2,
+      3
+    ],
+    "sha256": "8cb606db93484da0a56ae336d58234d41c3488e66a15f1258c9c2b66a5bec69d"
+  },
+  {
+    "ticker": "PNJ",
+    "basis": "FY",
+    "settings": [
+      7,
+      11,
+      13,
+      0,
+      3
+    ],
+    "sha256": "4d948e9ae0bb3d90646f7e75a9cf1acab1a014ebaacdecca095ae1723a05a97a"
+  },
+  {
+    "ticker": "PNJ",
+    "basis": "FY",
+    "settings": [
+      -10,
+      18,
+      20,
+      -1,
+      3
+    ],
+    "sha256": "88665da534ce973860ce01f81fcc19f2aa94c5ae7eea19e8773e5da42d09663e"
+  },
+  {
+    "ticker": "PNJ",
+    "basis": "FY",
+    "settings": [
+      20,
+      9,
+      10,
+      2,
+      3
+    ],
+    "sha256": "023cdd59d41df9126b2ddb01181a1a9b2335abd5d4c043d85820d9ee0d7d0b1e"
+  },
+  {
+    "ticker": "DGW",
+    "basis": "TTM",
+    "settings": [
+      7,
+      11,
+      13,
+      0,
+      3
+    ],
+    "sha256": "6e05a668b20e37629b77900f8203b8423b85534292904ded59c8e3cde657d478"
+  },
+  {
+    "ticker": "DGW",
+    "basis": "TTM",
+    "settings": [
+      -10,
+      18,
+      20,
+      -1,
+      3
+    ],
+    "sha256": "6e05a668b20e37629b77900f8203b8423b85534292904ded59c8e3cde657d478"
+  },
+  {
+    "ticker": "DGW",
+    "basis": "TTM",
+    "settings": [
+      20,
+      9,
+      10,
+      2,
+      3
+    ],
+    "sha256": "6e05a668b20e37629b77900f8203b8423b85534292904ded59c8e3cde657d478"
+  },
+  {
+    "ticker": "DGW",
+    "basis": "FY",
+    "settings": [
+      7,
+      11,
+      13,
+      0,
+      3
+    ],
+    "sha256": "6e05a668b20e37629b77900f8203b8423b85534292904ded59c8e3cde657d478"
+  },
+  {
+    "ticker": "DGW",
+    "basis": "FY",
+    "settings": [
+      -10,
+      18,
+      20,
+      -1,
+      3
+    ],
+    "sha256": "6e05a668b20e37629b77900f8203b8423b85534292904ded59c8e3cde657d478"
+  },
+  {
+    "ticker": "DGW",
+    "basis": "FY",
+    "settings": [
+      20,
+      9,
+      10,
+      2,
+      3
+    ],
+    "sha256": "6e05a668b20e37629b77900f8203b8423b85534292904ded59c8e3cde657d478"
+  },
+  {
+    "ticker": "FRT",
+    "basis": "TTM",
+    "settings": [
+      7,
+      11,
+      13,
+      0,
+      3
+    ],
+    "sha256": "824044fa3ce7eeb552b2253266ede6183b8854ca1b85655d44ce007cfbcb290e"
+  },
+  {
+    "ticker": "FRT",
+    "basis": "TTM",
+    "settings": [
+      -10,
+      18,
+      20,
+      -1,
+      3
+    ],
+    "sha256": "1f520bd666e1f66058a3a1bd077e0aee5f9b578bb1c8972d6f23b8111a3655c9"
+  },
+  {
+    "ticker": "FRT",
+    "basis": "TTM",
+    "settings": [
+      20,
+      9,
+      10,
+      2,
+      3
+    ],
+    "sha256": "6e599f69d302fee253ab559211d3b88a493d822f57d006082fa6ad9ecf30a1bb"
+  },
+  {
+    "ticker": "FRT",
+    "basis": "FY",
+    "settings": [
+      7,
+      11,
+      13,
+      0,
+      3
+    ],
+    "sha256": "7441c878d9f751fc6c929abb7ec30acbd03c326d18c6d9d488f23470a3beb85a"
+  },
+  {
+    "ticker": "FRT",
+    "basis": "FY",
+    "settings": [
+      -10,
+      18,
+      20,
+      -1,
+      3
+    ],
+    "sha256": "d6561ec34200ce520a048a7df4aaad9a2d40835ca4a5dc41e8cb2e045ed18c1d"
+  },
+  {
+    "ticker": "FRT",
+    "basis": "FY",
+    "settings": [
+      20,
+      9,
+      10,
+      2,
+      3
+    ],
+    "sha256": "54f35e712441b9d0fea6a2f91a8473806e39ec1881bd1772be39cfbf8e5999fd"
+  }
+]

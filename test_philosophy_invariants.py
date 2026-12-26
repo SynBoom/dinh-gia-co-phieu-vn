@@ -1,0 +1,338 @@
+"""Release gates for V1 calculations, reserved V2 sectors and live YAML rendering."""
+
+from dataclasses import replace
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+import yaml
+from streamlit.testing.v1 import AppTest
+
+from engines.registry import ENGINES
+from normalizer import Block, Frozen, annual
+from sector_policy import reserved
+from valuation import CASES, inputs, value
+
+ROOT = Path(__file__).resolve().parent
+CONFIG = ROOT / "sector_playbooks.yaml"
+BOOKS = yaml.safe_load(CONFIG.read_text(encoding="utf8"))
+
+
+@pytest.mark.parametrize(
+    ("symbol", "method"), [("HPG", "FCFF"), ("VNM", "FCFF"), ("MWG", "FCFE"), ("PNJ", "FCFE")]
+)
+def test_bridge_and_discount(symbol: str, method: str) -> None:
+    db = Frozen()
+    bs = annual(db, symbol, "BS", 2025)
+
+    for field, delta in (("bsa2", 11111), ("bsa56", 22222), ("bsa71", 33333), ("bsa210", 44444)):
+        bs[field] += delta
+    bridge = bs["bsa2"] - (bs["bsa56"] + bs["bsa71"]) - bs["bsa210"] if method == "FCFF" else 0
+    base = value(db, symbol)
+    assert base["method"] == method and base["bridge"] == bridge
+    for rate in ("wacc", "ke"):
+        cases = [replace(c, **{rate: getattr(c, rate) + 0.01}) for c in CASES]
+        updated = value(db, symbol, cases)
+        for row, old, c in zip(updated["scenarios"], base["scenarios"], cases, strict=True):
+            expected = c.wacc if method == "FCFF" else c.ke
+            assert row["rate"] == expected
+            assert row["equity"] == row["pv"] + bridge
+            assert row["per_share"] == row["equity"] / updated["shares"]
+            assert row["years"][0]["pv"] == pytest.approx(row["years"][0]["cash"] / (1 + expected))
+            if (rate == "wacc") == (method == "FCFF"):
+                assert row["pv"] < old["pv"]
+            else:
+                assert row["pv"] == old["pv"]
+
+
+def test_bank_contract() -> None:
+    rule = BOOKS["BANK"]
+    assert rule["enabled"] and set(rule["methods"]) == {"RI", "DDM"}
+    assert rule["discount"] == "Ke" and set(rule["required"]) == {"ROE", "P/B"}
+    assert {"FCFF", "FCFE", "EBITDA"} <= set(rule["forbidden"])
+
+
+def test_real_estate_contract() -> None:
+    rule = BOOKS["REAL_ESTATE"]
+    assert rule["enabled"] and set(rule["methods"]) == {"RNAV", "P/B"}
+    assert rule["default_basis"] == "book_pb_roe" and rule["land_delta_billion"] == 0
+    assert {"RNAV", "P/B", "leverage", "ROE", "bsa15", "short_term_advances", "CFO"} <= set(
+        rule["required"]
+    )
+    assert {"FCFF", "FCFE", "DCF_5Y"} <= set(rule["forbidden"])
+
+
+@pytest.mark.parametrize(
+    ("sym", "icb", "group"),
+    [
+        ("VCB", "", "BANK"),
+        ("MBB", "", "BANK"),
+        ("KDH", "", "REAL_ESTATE"),
+        ("NLG", "", "REAL_ESTATE"),
+        ("XYZ", "8355", "BANK"),
+        ("XYZ", "8633", "REAL_ESTATE"),
+    ],
+)
+def test_no_dcf_or_ebitda(sym: str, icb: str, group: str) -> None:
+    assert reserved(sym, icb) == group
+    assert set(ENGINES) == {"FCFF", "FCFE"}
+    for method, engine in ENGINES.items():
+        db = SimpleNamespace(symbol=sym, book=method, info={"icb": icb})
+        with (
+            patch("engines.dcf.inputs", side_effect=AssertionError("V1 metrics forbidden")),
+            patch("engines.dcf.cash_dcf", side_effect=AssertionError("DCF forbidden")),
+        ):
+            with pytest.raises(Block, match="SKIP"):
+                value(db, sym)
+            with pytest.raises(Block, match="SKIP"):
+                engine(db, sym, CASES, None, 0.0)
+            with pytest.raises(Block, match="SKIP"):
+                inputs(db, sym)
+
+
+@pytest.mark.parametrize(
+    ("sym", "key", "names"),
+    [
+        ("HPG", "FCFF", "Graham / Buffett / Damodaran"),
+        ("MWG", "FCFE", "Lynch / Fisher / Buffett"),
+        ("VCB", "BANK", "Damodaran"),
+        ("MBB", "BANK", "Damodaran"),
+        ("NLG", "REAL_ESTATE", "Graham / Klarman"),
+        ("KDH", "REAL_ESTATE", "Graham / Klarman"),
+    ],
+)
+def test_heading_reads_yaml(
+    sym: str, key: str, names: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("HOSE_DB", str(tmp_path / "sandbox.sqlite3"))
+    monkeypatch.setenv("HOSE_OFFLINE_TEST", "1")
+    with patch("socket.socket.connect", side_effect=AssertionError("Network forbidden")):
+        app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=35).run()
+        app.text_input(key="ticker").input(sym)
+        next(b for b in app.button if b.label == "Mở định giá").click().run()
+
+        def title() -> str:
+            assert not app.exception
+            return str(next(m.value for m in app.markdown if 'class="philosophy"' in m.value))
+
+        html = title()
+        assert (
+            html.index('class="co"')
+            < html.index(sym)
+            < html.index('class="philosophy"')
+            < html.index(names)
+            < html.index(BOOKS[key]["focus"])
+        )
+        if key in {"BANK", "REAL_ESTATE"}:
+            assert "V2 chưa mở" not in html
+            assert {
+                "Chi phí vốn chủ Ke (%)",
+                "ROE kỳ vọng (%)" if key == "BANK" else "ROE mục tiêu (%)",
+            } <= {x.label for x in app.slider}
+            captions = [v.value for v in app.caption]
+            assert (BOOKS["REAL_ESTATE"]["guide"]["help"] in captions) == (key == "REAL_ESTATE")
+            locked = sym in ("MBB", "KDH")
+            assert (BOOKS["guidance"]["shares"]["help"] in captions) == locked
+            assert any(b.label == "Lưu phân tích" for b in app.button) != locked
+            assert not any("Tạm khóa" in v.value for v in app.error)
+        original = Path.read_text
+        sample = yaml.safe_load(original(CONFIG, encoding="utf8"))
+        sample[key].update(investors=["TEST-A", "TEST-B"], focus="SENTINEL-FOCUS")
+
+        def changed(path: Path, *args: Any, **kwargs: Any) -> str:
+            if path.resolve() == CONFIG:
+                return yaml.safe_dump(sample)
+            return original(path, *args, **kwargs)
+
+        with patch.object(Path, "read_text", changed):
+            app.run()
+            new = title()
+            assert "TEST-A / TEST-B" in new and "SENTINEL-FOCUS" in new and names not in new
+
+
+@pytest.mark.parametrize(
+    ("key", "names", "models"),
+    [
+        ("FCFF", ["Graham", "Buffett", "Damodaran"], ["FCFF"]),
+        ("FCFE", ["Lynch", "Fisher", "Buffett"], ["FCFE"]),
+        ("BANK", ["Damodaran"], ["RI", "DDM", "P/B"]),
+        ("REAL_ESTATE", ["Graham", "Klarman"], ["P/B", "RNAV"]),
+    ],
+)
+def test_all_books(key: str, names: list[str], models: list[str]) -> None:
+    rule = BOOKS[key]
+    assert rule["investors"] == names and rule["name"].strip()
+    assert all(m in " ".join(rule["models"]) for m in models)
+    assert len(rule["focus"].split()) >= 8 and not rule["focus"].isascii()
+    if key != "REAL_ESTATE":
+        assert rule["discount"] == ("WACC" if key == "FCFF" else "Ke")
+
+
+@pytest.mark.parametrize("symbol", ["VCB", "MBB"])
+@pytest.mark.parametrize("ke", [0.10, 0.14])
+def test_parent_only(symbol: str, ke: float) -> None:
+    from engines.bank_ri import bank
+    from v2_replay import frozen
+
+    data = frozen(symbol)
+    a = data.annual
+    book = a.closing.total - a.closing.nci
+    roe = a.income * 2 / (book + a.opening.total - a.opening.nci)
+    result = bank(data, ke, 0.02)
+    assert result.rate == ke and result.parent_book == book
+    assert result.roe == pytest.approx(roe)
+    assert result.ri == pytest.approx(book + (roe - ke) * book / (ke - 0.02))
+    assert result.ddm == pytest.approx((roe - 0.02) * book / (ke - 0.02))
+    assert result.pb == pytest.approx(result.ri / book)
+    if symbol == "VCB":
+        assert result.bvps == pytest.approx(224516229000000 / 8355675094)
+        assert result.ri_per_share == pytest.approx(result.ri / 8355675094)
+    else:
+        assert (
+            result.bvps
+            is result.ri_per_share
+            is result.ddm_per_share
+            is result.pb_per_share
+            is None
+        )
+        assert "MANUAL_SHARES" in result.warning
+
+
+@pytest.mark.parametrize("symbol", ["KDH", "NLG"])
+@pytest.mark.parametrize("delta", [-100.25, 0, 310.75])
+def test_net_land_once(symbol: str, delta: float) -> None:
+    from engines.realestate_rnav import property_value
+    from v2_replay import frozen
+
+    data = frozen(symbol)
+    m = data.metrics
+    assert m
+    baseline = property_value(data, 0.12, 0.02)
+    r = property_value(data, 0.12, 0.02, delta)
+    assert (
+        baseline.equity
+        == baseline.base
+        == pytest.approx(baseline.parent_book * (baseline.roe - 0.02) / 0.10)
+    )
+    assert r.base == baseline.base and r.equity == pytest.approx(baseline.equity + delta * 1e9)
+    assert r.cfo == m.cfo < 0 and r.advances == m.advances
+    assert r.inventory_ratio == m.inventory / m.assets
+    assert r.debt_to_equity == (m.short_debt + m.long_debt) / data.annual.closing.total
+    assert (
+        property_value(replace(data, metrics=replace(m, inventory=0)), 0.12, 0.02, delta).equity
+        == r.equity
+    )
+    if symbol == "KDH":
+        assert r.per_share is None and "MANUAL_SHARES" in r.warning
+    else:
+        assert r.per_share == pytest.approx(r.equity / 485097383)
+
+
+def test_v2_dependencies() -> None:
+    import ast
+
+    from engines.v2_registry import OFFLINE_ENGINES
+    from v2_replay import frozen
+
+    assert set(OFFLINE_ENGINES) == {"BANK", "REAL_ESTATE"}
+    for name in ("v2_common", "bank_ri", "realestate_rnav", "v2_registry"):
+        tree = ast.parse((ROOT / "engines" / (name + ".py")).read_text(encoding="utf8"))
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.Import, ast.ImportFrom, ast.Call, ast.Name, ast.Attribute)):
+                text = ast.unparse(node).lower()
+                assert not any(
+                    token in text
+                    for token in (
+                        "ebitda",
+                        "fcff",
+                        "fcfe",
+                        "engines.dcf",
+                        "valuation",
+                        "engines.registry",
+                        "engines.financials",
+                    )
+                )
+    with (
+        patch("engines.dcf.cash_dcf", side_effect=AssertionError),
+        patch("engines.dcf.inputs", side_effect=AssertionError),
+    ):
+        for key, symbol in (("BANK", "VCB"), ("REAL_ESTATE", "NLG")):
+            assert OFFLINE_ENGINES[key](frozen(symbol), 0.12, 0.02)
+
+
+def test_v3_broker_cycle() -> None:
+    from engines.v3_registry import evaluate
+    from v3_replay import sample
+
+    c = sample("SSI")
+    r = evaluate(c)
+    assert r.metrics["ROE_5Y"] == pytest.approx(0.13364459499880174)
+    assert r.metrics["parent"] == 39121793779416
+    assert r.values["RI"] == pytest.approx(r.values["PB"])
+    assert set(r.values) == {"PB", "RI"} and "FY_GAP_isa22" in r.warnings
+    assert evaluate(replace(c, plan=replace(c.plan, next_dividend=None, wacc=None))) == r
+    c.db.get("BS", 2020).pop("bsa210")
+    with pytest.raises(Block):
+        evaluate(c)
+
+
+def test_v3_insurer() -> None:
+    from engines.v3_registry import evaluate
+    from v3_replay import sample
+
+    c = sample("BVH")
+    r = evaluate(c)
+    assert r.values["DDM"] == pytest.approx(600e9 / 0.09)
+    assert set(r.values) == {"DDM", "PB"} and r.method == "DDM"
+    assert r.metrics["parent"] == 26247227904442
+    assert r.metrics["isi105"] != r.metrics["isi64"]
+    c.db.get("BS", 2026, 3).pop("bsa70")
+    assert evaluate(c) == r
+    with pytest.raises(Block):
+        evaluate(replace(c, plan=replace(c.plan, next_dividend=None)))
+
+
+@pytest.mark.parametrize("s", ["REE", "GMD", "CTD", "FPT"])
+def test_v3_operating(s: str) -> None:
+    from engines.v3_registry import evaluate
+    from v3_replay import sample
+
+    c = sample(s)
+    r = evaluate(c)
+    with pytest.raises(Block):
+        evaluate(replace(c, plan=replace(c.plan, wacc=c.plan.terminal)))
+    assert r.values["FCFF"] == pytest.approx(
+        evaluate(replace(c, plan=replace(c.plan, ke=0.15))).values["FCFF"]
+    )
+    if s in ("REE", "GMD"):
+        assert r.metrics["years"] == 10 and "DDM" in r.values
+        assert (
+            "MISSING_D1" in evaluate(replace(c, plan=replace(c.plan, next_dividend=None))).warnings
+        )
+    if s == "FPT":
+        assert "FCFE" in r.values
+        assert (
+            r.values["FCFE"] == evaluate(replace(c, plan=replace(c.plan, wacc=0.15))).values["FCFE"]
+        )
+    if s == "CTD":
+        assert "HIGH_RECEIVABLES" in r.warnings
+        assert r.metrics["receivables_assets"] == pytest.approx(16041296867342 / 41026251270957)
+        assert r.metrics["CFO_NET"] == pytest.approx(1.1169887858447018)
+        assert (
+            "LOW_CASH_CONVERSION"
+            in evaluate(replace(c, plan=replace(c.plan, conversion_floor=1.2))).warnings
+        )
+        c.db.get("BS", 2026, 3).pop("bsa9")
+        with pytest.raises(Block):
+            evaluate(c)
+
+
+def test_v3_no_cross_sector() -> None:
+    from engines.v3_registry import PLUGINS
+    from v3_replay import sample
+
+    for name, plugin in PLUGINS.items():
+        with pytest.raises(Block, match="WRONG_PLUGIN"):
+            plugin(sample("SSI" if name != "BROKER" else "BVH"))

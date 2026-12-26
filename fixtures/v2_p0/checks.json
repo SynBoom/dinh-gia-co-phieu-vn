@@ -1,0 +1,375 @@
+{
+  "VCB": {
+    "status": "HOLD",
+    "errors": [
+      "AUDIT isb27",
+      "AUDIT isb30",
+      "AUDIT isb39",
+      "AUDIT isb41",
+      "AUDIT isa22",
+      "AUDIT bsa53",
+      "AUDIT bsa78"
+    ],
+    "fields": {
+      "isb27": {
+        "name": "NII",
+        "audit": 58771410000000,
+        "fy": 58777199000000,
+        "audit_delta": 5789000000,
+        "sum_2025": 58777199000000,
+        "gap_pct": 0.0
+      },
+      "isb30": {
+        "name": "Lãi thuần dịch vụ",
+        "audit": 3469867000000,
+        "fy": 3523691000000,
+        "audit_delta": 53824000000,
+        "sum_2025": 3523691000000,
+        "gap_pct": 0.0
+      },
+      "isb39": {
+        "name": "OPEX",
+        "audit": -25242799000000,
+        "fy": -25255503000000,
+        "audit_delta": -12704000000,
+        "sum_2025": -25255503000000,
+        "gap_pct": 0.0
+      },
+      "isb41": {
+        "name": "Chi phí dự phòng tín dụng",
+        "audit": -3192186000000,
+        "fy": -3196898000000,
+        "audit_delta": -4712000000,
+        "sum_2025": -3196898000000,
+        "gap_pct": 0.0
+      },
+      "isa22": {
+        "name": "LNST cổ đông ngân hàng mẹ",
+        "audit": 35177663000000,
+        "fy": 35211411000000,
+        "audit_delta": 33748000000,
+        "sum_2025": 35211411000000,
+        "gap_pct": 0.0
+      },
+      "bsa53": {
+        "name": "Tổng tài sản",
+        "audit": 2442279166000000,
+        "fy": 2442324081000000,
+        "audit_delta": 44915000000,
+        "quarter_check": "N/A stock"
+      },
+      "bsb104": {
+        "name": "Cho vay khách hàng gộp",
+        "audit": 1673525675000000,
+        "fy": 1673525675000000,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsb113": {
+        "name": "Tiền gửi khách hàng",
+        "audit": 1672534846000000,
+        "fy": 1672534846000000,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsa78": {
+        "name": "Tổng vốn chủ sở hữu",
+        "audit": 224558726000000,
+        "fy": 224587750000000,
+        "audit_delta": 29024000000,
+        "quarter_check": "N/A stock"
+      }
+    },
+    "price": [
+      "2026-12-22",
+      45400,
+      45400
+    ],
+    "shares": [
+      "2026-09-30",
+      8355675094,
+      8355675094,
+      0.0
+    ],
+    "latest": "Q3/2026"
+  },
+  "MBB": {
+    "status": "HOLD",
+    "errors": [
+      "SHARES MANUAL_SHARES"
+    ],
+    "fields": {
+      "isb27": {
+        "name": "NII",
+        "audit": 51610117000000,
+        "fy": 51610117000000,
+        "audit_delta": 0,
+        "sum_2025": 51610117000000,
+        "gap_pct": 0.0
+      },
+      "isb30": {
+        "name": "Lãi thuần dịch vụ",
+        "audit": 6578681000000,
+        "fy": 6578681000000,
+        "audit_delta": 0,
+        "sum_2025": 6578681000000,
+        "gap_pct": 0.0
+      },
+      "isb39": {
+        "name": "OPEX",
+        "audit": -19681153000000,
+        "fy": -19681153000000,
+        "audit_delta": 0,
+        "sum_2025": -19681153000000,
+        "gap_pct": 0.0
+      },
+      "isb41": {
+        "name": "Chi phí dự phòng tín dụng",
+        "audit": -13743504000000,
+        "fy": -13743504000000,
+        "audit_delta": 0,
+        "sum_2025": -13743504000000,
+        "gap_pct": 0.0
+      },
+      "isa22": {
+        "name": "LNST cổ đông ngân hàng mẹ",
+        "audit": 26778939000000,
+        "fy": 26778939000000,
+        "audit_delta": 0,
+        "sum_2025": 26778939000000,
+        "gap_pct": 0.0
+      },
+      "bsa53": {
+        "name": "Tổng tài sản",
+        "audit": 1615763927000000,
+        "fy": 1615763927000000,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsb104": {
+        "name": "Cho vay khách hàng gộp",
+        "audit": 1084019370000000,
+        "fy": 1084019370000000,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsb113": {
+        "name": "Tiền gửi khách hàng",
+        "audit": 921368132000000,
+        "fy": 921368132000000,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsa78": {
+        "name": "Tổng vốn chủ sở hữu",
+        "audit": 142022525000000,
+        "fy": 142022525000000,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      }
+    },
+    "price": [
+      "2026-12-22",
+      17500,
+      17500
+    ],
+    "shares": [
+      "2026-09-30",
+      10068749885,
+      10268630600,
+      1.985159203306598
+    ],
+    "latest": "Q3/2026"
+  },
+  "KDH": {
+    "status": "HOLD",
+    "errors": [
+      "SHARES MANUAL_SHARES",
+      "332 NO_SEPARATE_AUDIT_LINE"
+    ],
+    "fields": {
+      "bsa15": {
+        "name": "Tồn kho thuần",
+        "audit": 23260015942000,
+        "fy": 23260015942000,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsa58": {
+        "name": "Người mua trả trước ngắn hạn",
+        "audit": 648302363000,
+        "fy": 648302363000,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsa163": {
+        "name": "XDCB dở dang",
+        "audit": 1734676674000,
+        "fy": 1734676674000,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsa56": {
+        "name": "Vay ngắn hạn",
+        "audit": 1801814754000,
+        "fy": 1801814754000,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsa71": {
+        "name": "Vay dài hạn",
+        "audit": 8347586360000,
+        "fy": 8347586360000,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsa2": {
+        "name": "Tiền và tương đương",
+        "audit": 2544284739000,
+        "fy": 2544284739000,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "isa3": {
+        "name": "Doanh thu thuần",
+        "audit": 4651105050000,
+        "fy": 4651105050000,
+        "audit_delta": 0,
+        "sum_2025": 4651105050000,
+        "gap_pct": 0.0
+      },
+      "isa20": {
+        "name": "LNST hợp nhất",
+        "audit": 1626638365000,
+        "fy": 1626638365000,
+        "audit_delta": 0,
+        "sum_2025": 1626638365000,
+        "gap_pct": 0.0
+      },
+      "cfa18": {
+        "name": "CFO",
+        "audit": -2024212189000,
+        "fy": -2024212189000,
+        "audit_delta": 0,
+        "sum_2025": -2024212189000,
+        "gap_pct": 0.0
+      },
+      "bsa170": {
+        "name": "Người mua trả trước dài hạn (332)",
+        "fy": 0,
+        "audit": null,
+        "audit_delta": null,
+        "quarter_check": "N/A stock"
+      }
+    },
+    "price": [
+      "2026-12-22",
+      12450,
+      12450
+    ],
+    "shares": [
+      "2026-09-30",
+      1122214899,
+      1245297704,
+      10.967846275225758
+    ],
+    "latest": "Q3/2026",
+    "project_inventory_note_vnd": 23259128298000,
+    "project_inventory_source": "FY2025 note only. No matching raw BS field."
+  },
+  "NLG": {
+    "status": "HOLD",
+    "errors": [
+      "332 NO_SEPARATE_AUDIT_LINE"
+    ],
+    "fields": {
+      "bsa15": {
+        "name": "Tồn kho thuần",
+        "audit": 8677574019548,
+        "fy": 8677574019548,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsa58": {
+        "name": "Người mua trả trước ngắn hạn",
+        "audit": 2588129793111,
+        "fy": 2588129793111,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsa163": {
+        "name": "XDCB dở dang",
+        "audit": 15484005803,
+        "fy": 15484005803,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsa56": {
+        "name": "Vay ngắn hạn",
+        "audit": 1016903725515,
+        "fy": 1016903725515,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsa71": {
+        "name": "Vay dài hạn",
+        "audit": 4504698075854,
+        "fy": 4504698075854,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "bsa2": {
+        "name": "Tiền và tương đương",
+        "audit": 6814304742347,
+        "fy": 6814304742347,
+        "audit_delta": 0,
+        "quarter_check": "N/A stock"
+      },
+      "isa3": {
+        "name": "Doanh thu thuần",
+        "audit": 5645086579147,
+        "fy": 5645086579147,
+        "audit_delta": 0,
+        "sum_2025": 5645086579147,
+        "gap_pct": 0.0
+      },
+      "isa20": {
+        "name": "LNST hợp nhất",
+        "audit": 946308935190,
+        "fy": 946308935190,
+        "audit_delta": 0,
+        "sum_2025": 946308935190,
+        "gap_pct": 0.0
+      },
+      "cfa18": {
+        "name": "CFO",
+        "audit": -872640358997,
+        "fy": -872640358997,
+        "audit_delta": 0,
+        "sum_2025": -872640358997,
+        "gap_pct": 0.0
+      },
+      "bsa170": {
+        "name": "Người mua trả trước dài hạn (332)",
+        "fy": 0,
+        "audit": null,
+        "audit_delta": null,
+        "quarter_check": "N/A stock"
+      }
+    },
+    "price": [
+      "2026-12-22",
+      18200,
+      18200
+    ],
+    "shares": [
+      "2026-09-30",
+      485097383,
+      485097383,
+      0.0
+    ],
+    "latest": "Q3/2026",
+    "project_inventory_note_vnd": 8595971911173,
+    "project_inventory_source": "FY2025 note only. No matching raw BS field."
+  }
+}

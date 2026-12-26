@@ -1,0 +1,226 @@
+import html
+import json
+import re
+from dataclasses import asdict, replace
+from datetime import date
+from typing import Any
+
+import streamlit as st
+
+from cafef_v3 import count, decide
+from cloud_session import public_store
+from engines.v3_registry import PLUGINS
+from market_v3 import NEW, MarketFeed, overview_data
+from news import headlines
+from normalizer import check, eligible, market, raw
+from sources import FROZEN, PLAY
+from store import Store, pack
+from ui.auto import prepare
+from ui.common import fmt, ss
+from ui.comparison import compare
+from ui.overview import heading
+
+
+def resolve(db: Any, store: Store) -> None:
+    s = db.symbol
+    d = db.asof
+    votes: dict[str, tuple[str, date, int]] = {}
+    if not any(k.startswith(s + ":shares") for k in db.fallback):
+        try:
+            r = eligible(db, s)
+            votes["VNDIRECT"] = (s, date.fromisoformat(r["reportDate"]), count(r["value"]))
+        except (KeyError, TypeError, ValueError):
+            pass
+    if s + ":vs" not in db.fallback:
+        try:
+            page = html.unescape(db.files[s + "_vs.html"])
+            check("<title>" + s + ":" in page, "Mã")
+            (number,) = re.findall(r"Khối lượng lưu hành.{1,350}?([\d,]{8,})", page, re.S)
+            votes["Vietstock"] = (s, db.cafe.observed, count(int(number.replace(",", ""))))
+        except (KeyError, TypeError, ValueError):
+            pass
+    observed = db.cafe.observed
+    check(observed >= d and (observed - d).days <= 7, "Thời điểm cổ phiếu khác xa phiên giá")
+    decision = decide(s, observed, votes, db.cafe)
+    db.decision = replace(decision, day=d)
+    db.evidence = pack(
+        dict(
+            votes={k: [str(v[1]), v[2]] for k, v in votes.items()},
+            CafeF=db.cafe.shares,
+            observed=str(observed),
+            price_day=str(d),
+        )
+    )
+    db.resolved = decision.shares
+    db.vote_count = len(votes) + int(db.cafe.shares is not None)
+    if db.resolved:
+        record(store, db)
+    db.fallback = [x for x in db.fallback if x not in (s + ":shares", s + ":vs")]
+
+
+def record(store: Store, db: Any) -> None:
+    d = db.decision
+    with store.conn() as c:
+        c.execute(
+            "CREATE TABLE IF NOT EXISTS share_votes(mode TEXT,symbol TEXT,day TEXT,evidence TEXT,number INTEGER,decision TEXT,PRIMARY KEY(mode,symbol,day,evidence))"
+        )
+        c.execute(
+            "INSERT OR REPLACE INTO share_votes VALUES(?,?,?,?,?,?)",
+            (
+                db.mode,
+                d.symbol,
+                str(d.day),
+                db.evidence,
+                d.shares,
+                pack(asdict(d) | {"day": str(d.day)}),
+            ),
+        )
+    db.provenance["shares_v3"] = {
+        "evidence": json.loads(db.evidence),
+        "status": d.status,
+        "sources": list(d.sources),
+        "number": d.shares,
+    }
+
+
+def load(store: Store, mode: str, force: bool, s: str) -> Any:
+    feed = MarketFeed(public_store(store), mode, force)
+    if feed.demo and s in NEW:
+        feed.limit = date(2026, 12, 26)
+    db = feed.detail(s)
+    raw(db, s, str(db.asof))
+    if feed.demo and s not in NEW and db.book in ("FCFF", "FCFE"):
+        market(db, s)
+    db.cafe = overview_data(feed, s)
+    if not feed.demo or s in NEW:
+        resolve(db, store)
+    if db.book not in PLUGINS:
+        prepare(feed, db)
+    ss.news = []
+    ss.news_warning = ""
+    if db.book not in PLUGINS:
+        try:
+            ss.news = headlines(feed, db)
+        except Exception:
+            ss.news_warning = "Nguồn tin chưa sẵn sàng. Chỉ hiển thị kết quả định lượng."
+    db.provenance.update(feed.meta)
+    ss.analysis = None
+    return db
+
+
+def locked_view(db: Any) -> None:
+    st.markdown(heading(db.symbol, db.info["name"], PLAY[db.book]), unsafe_allow_html=True)
+    compare(
+        {
+            k: dict(period_label=name, error="Chờ xác nhận số cổ phiếu lưu hành")
+            for k, name in (
+                ("TTM", "TTM"),
+                ("FY", f"FY{db.fy}" if db.symbol != "CTD" else "FY · 30/06"),
+            )
+        },
+        db.symbol,
+    )
+    reference_panel(db)
+
+
+def guard(db: Any, store: Store) -> None:
+    ss.exchange = db.info["floor"]
+    if ss.exchange == "UPCOM":
+        st.warning(
+            "UPCOM · Biên độ thông thường ±15%. Thanh khoản có thể thấp, cần kiểm tra khối lượng khớp lệnh."
+        )
+    if db.zero_sessions:
+        st.warning(
+            f"Có {len(db.zero_sessions)} phiên chưa khớp lệnh sau {db.asof:%d/%m/%Y}. Dùng giá khớp gần nhất, thanh khoản cần thận trọng."
+        )
+    if not hasattr(db, "decision"):
+        return
+    if db.resolved:
+        if db.decision.status != "MATCH" or len(db.decision.sources) == 2:
+            st.caption(
+                f"Số cổ phiếu {fmt(db.resolved)} · "
+                + " / ".join(db.decision.sources)
+                + " · đối chiếu tại ngày tải, kiểm tra ngày hiệu lực nếu thay đổi vốn."
+            )
+        return
+    if db.vote_count != 3:
+        locked_view(db)
+        st.error("Chưa đủ hai nguồn đồng thuận. Hãy làm mới dữ liệu để kiểm tra số cổ phiếu.")
+        st.stop()
+    with store.conn() as c:
+        exists = c.execute("SELECT 1 FROM sqlite_master WHERE name='share_votes'").fetchone()
+        old = (
+            c.execute(
+                "SELECT number,decision FROM share_votes WHERE mode=? AND symbol=? AND day=? AND evidence=?",
+                (db.mode, db.symbol, str(db.asof), db.evidence),
+            ).fetchone()
+            if exists
+            else None
+        )
+    if old:
+        db.resolved = old[0]
+        db.decision = replace(
+            db.decision,
+            shares=old[0],
+            status="MANUAL",
+            sources=tuple(json.loads(old[1])["sources"]),
+        )
+        record(store, db)
+        st.caption(f"Đã dùng xác nhận đã lưu {fmt(old[0])} cổ phiếu.")
+        return
+    locked_view(db)
+    st.warning("Ba nguồn chưa thống nhất số cổ phiếu đang lưu hành.")
+    st.json(json.loads(db.evidence))
+    n = st.number_input(
+        "Xác nhận số cổ phiếu đang lưu hành thực tế (cổ phiếu)",
+        min_value=1,
+        value=None,
+        step=1,
+        key="sector_manual_" + db.symbol,
+    )
+    st.caption(
+        "Tra hồ sơ Vietstock, CafeF hoặc công bố của doanh nghiệp. Không lấy vốn điều lệ chia mệnh giá."
+    )
+    source = st.text_input("Nguồn xác nhận và ngày hiệu lực", key="sector_proof_" + db.symbol)
+    if not st.button("Xác nhận và lưu", disabled=not n or not source.strip()):
+        st.stop()
+    db.resolved = count(n)
+    db.decision = replace(
+        db.decision, shares=db.resolved, status="MANUAL", sources=(source.strip(),)
+    )
+    record(store, db)
+    st.rerun()
+
+
+def reference_panel(db: Any) -> None:
+    o = db.cafe
+    data = o.reference
+    with st.container(border=True):
+        st.subheader("Thông tin tham khảo · CafeF")
+        stamp = str(data.get("header_time", ""))[:10]
+        st.caption(
+            f"Lấy dữ liệu {o.observed:%d/%m/%Y} · Mốc bảng giá {stamp or 'chưa có'} · Nguồn khối ngoại không ghi riêng giờ chốt phiên."
+        )
+        a, b, c = st.columns(3)
+        room = data.get("RoomConLai")
+        a.metric("Room ngoại còn lại", f"{room:.2f}%" if room is not None else "—")
+        b.metric("NN mua (CP)", fmt(data.get("KhoiLuongNNMua")))
+        c.metric("NN bán (CP)", fmt(data.get("KhoiLuongNNBan")))
+        event = data.get("latest")
+        st.markdown("**Cổ tức và tăng vốn gần nhất**")
+        if event:
+            st.text(f"Ngày ghi nhận trên CafeF {event['day']} · " + " · ".join(event["text"]))
+            st.caption(
+                "Kiểm tra ngày chốt quyền và ngày thanh toán trong thông báo của doanh nghiệp."
+            )
+        else:
+            st.caption("Chưa có sự kiện trong phản hồi.")
+        if o.errors:
+            st.caption("Thiếu một phần dữ liệu CafeF. Không quy đổi thành 0.")
+        if hasattr(db, "evidence"):
+            with st.expander("Đối chiếu cổ phiếu lưu hành"):
+                st.json(json.loads(db.evidence))
+        elif db.mode == FROZEN:
+            st.caption(
+                "Mẫu V2.1 giữ nguyên xác nhận lịch sử. Dữ liệu CafeF thu sau ngày mẫu chỉ dùng để tham khảo."
+            )

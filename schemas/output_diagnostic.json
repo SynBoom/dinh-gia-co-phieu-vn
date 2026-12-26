@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HOSE blocked accounting review",
+  "type": "object",
+  "properties": {
+    "symbol": {
+      "type": "string"
+    },
+    "event": {
+      "type": "object",
+      "properties": {
+        "ref": {
+          "type": "string"
+        },
+        "impact": {
+          "type": "string",
+          "enum": [
+            "NOTICE_FCFF",
+            "NOTICE_FCFE",
+            "ENERGY",
+            "CAPACITY",
+            "GUARANTEE",
+            "INVENTORY",
+            "EXPANSION"
+          ]
+        }
+      },
+      "required": [
+        "ref",
+        "impact"
+      ],
+      "additionalProperties": false
+    },
+    "warning": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": [
+            "CAPEX_SIGN",
+            "DA_SIGN"
+          ]
+        },
+        "metric": {
+          "type": "string",
+          "enum": [
+            "cfa19",
+            "cfa2"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "metric"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "symbol",
+    "event",
+    "warning"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,105 @@
+{
+  "asof": "2026-12-22",
+  "retrieved": "2026-12-23",
+  "files": {
+    "TCBIS.json": {
+      "url": "https://trading.vietcap.com.vn/api/iq-insight-service/v1/company/TCB/financial-statement?section=INCOME_STATEMENT",
+      "sha256": "eb3b5021162d23d941952818d4db6c6cb7d7655c50e4b3e7d593ed98f39aed7c"
+    },
+    "ACBIS.json": {
+      "url": "https://trading.vietcap.com.vn/api/iq-insight-service/v1/company/ACB/financial-statement?section=INCOME_STATEMENT",
+      "sha256": "af28800d25e5d2b16546383f28d12214d8a1e08032d7ac6959f652e42f864dda"
+    },
+    "GVRIS.json": {
+      "url": "https://trading.vietcap.com.vn/api/iq-insight-service/v1/company/GVR/financial-statement?section=INCOME_STATEMENT",
+      "sha256": "995d2a148b3e51065f12a7fb176490bb922c7e6f88f97d0a58ed02da87ff78a7"
+    },
+    "TCBBS.json": {
+      "url": "https://trading.vietcap.com.vn/api/iq-insight-service/v1/company/TCB/financial-statement?section=BALANCE_SHEET",
+      "sha256": "e4b3bf8a7d20cf10ab6dfd3df22cf744b186c4ba749baa82edd3772027c93d47"
+    },
+    "ACBBS.json": {
+      "url": "https://trading.vietcap.com.vn/api/iq-insight-service/v1/company/ACB/financial-statement?section=BALANCE_SHEET",
+      "sha256": "ca54577adff0db2177e7e43ecd340d9fa6f9a333072db6eb549acb38efd5c865"
+    },
+    "GVRBS.json": {
+      "url": "https://trading.vietcap.com.vn/api/iq-insight-service/v1/company/GVR/financial-statement?section=BALANCE_SHEET",
+      "sha256": "8613af8faccc655441ab00baac4ddd26498c7460a94467bc721b3bd711b4e9c1"
+    },
+    "TCBCF.json": {
+      "url": "https://trading.vietcap.com.vn/api/iq-insight-service/v1/company/TCB/financial-statement?section=CASH_FLOW",
+      "sha256": "f007994cd57975f10758e764ffdbbbe819a07de2187be2671eba652455dd1fdf"
+    },
+    "ACBCF.json": {
+      "url": "https://trading.vietcap.com.vn/api/iq-insight-service/v1/company/ACB/financial-statement?section=CASH_FLOW",
+      "sha256": "7f50bb0d51df707dcd8df92ad7d12b17096d954c8ac5f5fb3d3d6fa75bfea1db"
+    },
+    "GVRCF.json": {
+      "url": "https://trading.vietcap.com.vn/api/iq-insight-service/v1/company/GVR/financial-statement?section=CASH_FLOW",
+      "sha256": "fa18aa994cdd3fff3510fe49c2be7c3f9369e5bb64929365eb7d85ac4e3924da"
+    },
+    "TCBvs.html": {
+      "url": "https://finance.vietstock.vn/TCB-ctcp.htm",
+      "sha256": "1dddb5c3188a7f81bd62a6f988508aa29e21192cda74c2b41fc3ade54f8113eb"
+    },
+    "ACBvs.html": {
+      "url": "https://finance.vietstock.vn/ACB-ctcp.htm",
+      "sha256": "9e2caa2fac09d5ed5effb5950539effa0b8d539c7cf1b22654e89f1b72436519"
+    },
+    "GVRvs.html": {
+      "url": "https://finance.vietstock.vn/GVR-ctcp.htm",
+      "sha256": "e81e789a8890a87b48c7b93f4eb010d3f76c95193a26ca5db4c0dbb41126bf92"
+    },
+    "TCBprice.json": {
+      "url": "sample/hose.gz#TCB",
+      "sha256": "fdbc8a0843aa32151f6fb44e6142014b74ac7cce80feca1b92982b8d565fa1c4"
+    },
+    "ACBprice.json": {
+      "url": "sample/hose.gz#ACB",
+      "sha256": "74065293d34bcaad067859fc8fdf50b097f65c123c43b200c2f01b47c1492429"
+    },
+    "GVRprice.json": {
+      "url": "sample/hose.gz#GVR",
+      "sha256": "768dee268f0002b1c085abfaff6fe262278047b65b0dbef4c231a86e242883a1"
+    },
+    "TCBcafe.json": {
+      "url": "https://cafef.vn/du-lieu/Ajax/PageNew/DataHistory/PriceHistory.ashx?Symbol=TCB&StartDate=&EndDate=&PageIndex=1&PageSize=25",
+      "sha256": "e940a5367a722c5021e27d8eb1137fa595e9101a2d996c08c72a9aafbeaa0b6f"
+    },
+    "ACBcafe.json": {
+      "url": "https://cafef.vn/du-lieu/Ajax/PageNew/DataHistory/PriceHistory.ashx?Symbol=ACB&StartDate=&EndDate=&PageIndex=1&PageSize=25",
+      "sha256": "ec88fc2b8e455b64d79dcb134d97d583ad6a2e0c1a8928c3a794cbba5e36f94c"
+    },
+    "GVRcafe.json": {
+      "url": "https://cafef.vn/du-lieu/Ajax/PageNew/DataHistory/PriceHistory.ashx?Symbol=GVR&StartDate=&EndDate=&PageIndex=1&PageSize=25",
+      "sha256": "a07ed0cde8883539d24ac7f10b8d1d43dd1f02341de741bb6dca561fbc7be53e"
+    },
+    "TCBnews.html": {
+      "url": "https://cafef.vn/du-lieu/Ajax/Events_RelatedNews_New.aspx?symbol=TCB&floorID=0&configID=0&PageIndex=1&PageSize=10&Type=0",
+      "sha256": "d2e34f3de085d96be2252c6ff548b717892904d2f4fe3601eae38f4ebfcc1be0"
+    },
+    "ACBnews.html": {
+      "url": "https://cafef.vn/du-lieu/Ajax/Events_RelatedNews_New.aspx?symbol=ACB&floorID=0&configID=0&PageIndex=1&PageSize=10&Type=0",
+      "sha256": "4dae9340108e974ff8852b80615fc364e7f4643b63994ba728273941f4fb9da1"
+    },
+    "GVRnews.html": {
+      "url": "https://cafef.vn/du-lieu/Ajax/Events_RelatedNews_New.aspx?symbol=GVR&floorID=0&configID=0&PageIndex=1&PageSize=10&Type=0",
+      "sha256": "d3f6082d375d9a372c2ffdf1a45525de93c5c9dfe12a10afdae743f3095e3a9d"
+    },
+    "TCBshares.json": {
+      "url": "https://api-finfo.vndirect.com.vn/v4/ratios?q=code:TCB~ratioCode:OUTSTANDING_SHARES&sort=reportDate:desc&size=12",
+      "sha256": "2df10d247313d8351d43337a0462fda44e429dfb4c6e4a0cfc9dff0d18eb31dc",
+      "format": "normalized extract"
+    },
+    "ACBshares.json": {
+      "url": "https://acb.com.vn/acbwebsite/files/ACB%20BCTC%20HOP%20NHAT%20Q3-2026_ban%20tra%20cuu.pdf#page=24",
+      "sha256": "9c87410a24e2500aa86ba766242f7b67af01b4930058fe53fdcf6c7822dfd77f",
+      "format": "normalized extract"
+    },
+    "GVRshares.json": {
+      "url": "https://staticfile.hsx.vn/Uploads/UploadDocuments/2510027/20261030%20-%20GVR%20-%20Bao%20cao%20tai%20chinh%20hop%20nhat%20quy%203%20nam%202026%20%28kem%20Giai%20trinh%29.pdf#page=83",
+      "sha256": "5dadff2c5e3c36900c5f3d61ba35d7e6e7cc87a6d96a87a17ecc96d2cc47e05c",
+      "format": "normalized extract"
+    }
+  }
+}

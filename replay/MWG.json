@@ -1,0 +1,18 @@
+{
+  "model": "z-ai/glm-5.3:free",
+  "provider": "Decart",
+  "usage": {
+    "cost": 0,
+    "is_byok": false
+  },
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\"symbol\": \"MWG\", \"event\": {\"ref\": \"MWG_CORRECTION\", \"impact\": \"GUARANTEE\"}, \"warning\": {\"code\": \"LOW_SPEND\", \"metric\": \"capex_da\"}, \"growth\": {\"ref\": \"MWG_CORRECTION\", \"metric\": \"CFO_NI\", \"band\": \"DOWN\"}, \"margin\": {\"ref\": \"MWG_CORRECTION\", \"metric\": \"gross_margin\", \"band\": \"HOLD\"}}"
+      }
+    }
+  ],
+  "fixture_input_sha256": "d2bd94304e44f7c514e9da9ce8ef7fc954e9fb1de3bc6dadcf67fcaa2ee97484"
+}

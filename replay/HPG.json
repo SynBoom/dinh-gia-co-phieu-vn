@@ -1,0 +1,18 @@
+{
+  "model": "z-ai/glm-5.3:free",
+  "provider": "Decart",
+  "usage": {
+    "cost": 0,
+    "is_byok": false
+  },
+  "choices": [
+    {
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "content": "{\"symbol\": \"HPG\", \"event\": {\"ref\": \"HPG_SOLAR\", \"impact\": \"ENERGY\"}, \"warning\": {\"code\": \"HEAVY_CAPEX\", \"metric\": \"capex_da\"}, \"growth\": {\"ref\": \"HPG_SOLAR\", \"metric\": \"ROIC\", \"band\": \"HOLD\"}, \"margin\": {\"ref\": \"HPG_SOLAR\", \"metric\": \"ROIC\", \"band\": \"UP\"}}"
+      }
+    }
+  ],
+  "fixture_input_sha256": "dfa11c3eefa50c629f9d49964bbcb50ace348888ddca8650c9b4d6ceeca1d574"
+}

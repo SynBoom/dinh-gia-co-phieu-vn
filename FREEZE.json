@@ -1,0 +1,18 @@
+{
+  "P0": "PASS_CONDITIONAL",
+  "authority": "Project owner",
+  "as_of": "2026-12-22",
+  "fixture": "fixtures/P0_Golden_Candidate_20261222_202121_431312.zip",
+  "sha256": "72b37eb3cce81c53550d76c7d7192c42e83a1a55f02ad3de48990ebe2c7c1637",
+  "immutable": true,
+  "entries": 48,
+  "response_files": 44,
+  "checksums": 47,
+  "P2": "PASS_CONDITIONAL",
+  "P3": "PASS",
+  "P4": "PASS",
+  "mi6_analyst_blob": "0bcbd9ecd2d3912feaa65010db076fb4ae11b95c",
+  "mi6_routing_blob": "4e3662a8d341d5571406c659e854745af4afd742",
+  "release": "HOSE_V1_FINAL",
+  "AI_live": "USER_CHECK_PENDING"
+}

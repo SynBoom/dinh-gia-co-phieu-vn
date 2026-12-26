@@ -1,0 +1,8 @@
+* text=auto
+*.py text eol=lf
+*.bat text eol=crlf
+fixtures/** -text
+sample/** -text
+replay/** -text
+schemas/** -text
+FREEZE.json -text

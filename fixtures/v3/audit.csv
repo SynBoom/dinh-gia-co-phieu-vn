@@ -1,0 +1,30 @@
+symbol,statement,field,vnd,pdf_page,label
+SSI,BS,bsa6,38257656392970,10,Tài sản tài chính FVTPL
+SSI,BS,bss215,38940059337071,10,Các khoản cho vay
+SSI,BS,bsa53,94049979396183,11,Tổng tài sản
+SSI,BS,bsa78,32066318460762,12,Vốn chủ hợp nhất
+SSI,BS,bsa210,130184844710,12,Lợi ích không kiểm soát
+SSI,IS,iss115,6160760603213,16,Lãi FVTPL
+SSI,IS,iss124,-3081274818853,16,Lỗ FVTPL (báo cáo ghi chi phí dương 3081274818853)
+SSI,IS,iss120,3562009243140,16,Lãi cho vay và phải thu
+SSI,IS,iss42,2344721484003,16,Doanh thu môi giới
+SSI,IS,isa1,12930736690184,16,Doanh thu hoạt động
+SSI,IS,isa20,4106880733899,17,LNST hợp nhất
+SSI,IS,isa21,790317150,17,LNST NCI
+SSI,IS,isa22,4106090416749,17,LNST cổ đông mẹ
+BVH,BS,bsa53,291805652090226,13,Tổng tài sản đối chiếu tổng nguồn vốn
+BVH,BS,bsa78,25480341454325,13,Vốn chủ hợp nhất
+BVH,BS,bsa210,1029169530652,13,Lợi ích không kiểm soát
+BVH,IS,isi51,43716183432964,14,Phí bảo hiểm gốc
+BVH,IS,isi103,43728345353632,14,Doanh thu phí bảo hiểm
+BVH,IS,isi105,40123665483765,14,Doanh thu phí bảo hiểm thuần
+BVH,IS,isi64,40948251401814,14,Doanh thu thuần kinh doanh bảo hiểm
+BVH,IS,isi65,-21643536263137,14,Bồi thường bảo hiểm gốc và trả đáo hạn
+BVH,IS,isi108,-14622822038531,14,Tăng dự phòng nghiệp vụ bảo hiểm gốc
+BVH,IS,isi111,-35137291230156,14,Tổng chi bồi thường và trả tiền bảo hiểm
+BVH,IS,isi86,-39710305072873,15,Tổng chi trực tiếp kinh doanh bảo hiểm
+BVH,IS,isi87,1237946328941,15,Lợi nhuận gộp kinh doanh bảo hiểm
+BVH,IS,isa6,14039756364318,15,Doanh thu tài chính
+BVH,IS,isa20,2921571759353,16,LNST hợp nhất
+BVH,IS,isa21,84958048274,16,LNST NCI
+BVH,IS,isa22,2836613711079,16,LNST cổ đông mẹ

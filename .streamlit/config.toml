@@ -1,0 +1,11 @@
+[server]
+fileWatcherType = "none"
+[browser]
+gatherUsageStats = false
+[theme]
+base = "light"
+primaryColor = "#007660"
+backgroundColor = "#F6F8FA"
+secondaryBackgroundColor = "#E9F0F2"
+textColor = "#132D39"
+font = "sans serif"
