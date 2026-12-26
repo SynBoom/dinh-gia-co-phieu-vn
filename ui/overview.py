@@ -39,7 +39,8 @@ def overview(
         f"""<div class="quote"><div><small>{db.info.get("floor", "HOSE")}　 /　 {html.escape(db.info["industry"])}　 /　 {db.book}</small>
     {heading(s, db.info["name"], play)}
     <small>Giá ngày {db.asof:%d/%m/%Y}　 ·　 {db.period_label} · {db.period_end:%d/%m/%Y} · Trễ {(db.asof - db.period_end).days} ngày　 ·　 {html.escape(mode)}</small></div>
-    <div><small>Đóng cửa · đồng/cp</small><div class="hero-price">{fmt(price)}</div>
+    <div><small style="opacity:0.75;">Thiết kế & Phát triển bởi <b>PHAM THANH</b></small><br><small>Đóng cửa · đồng/cp</small><div class="hero-price">{fmt(price)}</div>
+
     <small>GTKL 20 phiên · {f"{med:.1f}" if med is not None else "—"} tỷ</small></div></div>""",
         unsafe_allow_html=True,
     )
