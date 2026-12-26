@@ -16,7 +16,7 @@ from ui.auto import controls
 from ui.common import fmt, pc, ss
 from ui.comparison import compare
 from ui.history import save_panel
-from ui.overview import heading
+from ui.overview import closing, heading
 from ui.review import review_panel
 from ui.scenarios import price_panel
 from v2_critic import TOPICS
@@ -134,7 +134,7 @@ def sector_panel(
     age = (db.asof - end).days
     title = heading(s, db.info["name"], play)
     st.markdown(
-        f'<div class="quote"><div><small>{db.info.get("floor", "HOSE")} · {play["name"]} · {db.period_label}</small>{title}<small>Giá ngày {db.asof:%d/%m/%Y} · Báo cáo đến {end:%d/%m/%Y} · Trễ {age} ngày</small></div><div><small>Đóng cửa · đồng/cp</small><div class="hero-price">{fmt(price)}</div></div></div>',
+        f'<div class="quote"><div><small>{db.info.get("floor", "HOSE")} · {play["name"]} · {db.period_label}</small>{title}<small>Giá ngày {db.asof:%d/%m/%Y} · Báo cáo đến {end:%d/%m/%Y} · Trễ {age} ngày</small></div>{closing(price)}</div></div>',
         unsafe_allow_html=True,
     )
     tape = {r["date"]: r for r in db.files[s + "_price.json"]["data"] if r["date"] <= str(db.asof)}

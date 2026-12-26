@@ -12,7 +12,7 @@ from store import Store
 from ui.common import fmt, ss
 from ui.comparison import compare
 from ui.history import save_panel
-from ui.overview import heading
+from ui.overview import closing, heading
 from ui.scenarios import price_panel
 from v3_data import Reports, fiscal
 
@@ -173,7 +173,7 @@ def new_panel(
     play = books[db.book]
     title = heading(s, db.info["name"], play)
     st.markdown(
-        f'<div class="quote"><div><small>{db.info["floor"]} · {play["name"]}</small>{title}</div><div><small>Đóng cửa {db.asof:%d/%m/%Y}</small><div class="hero-price">{fmt(price)} đ</div></div></div>',
+        f'<div class="quote"><div><small>{db.info["floor"]} · {play["name"]} · Giá ngày {db.asof:%d/%m/%Y}</small>{title}</div>{closing(price)}</div></div>',
         unsafe_allow_html=True,
     )
     if db.fallback:

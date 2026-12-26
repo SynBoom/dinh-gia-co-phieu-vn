@@ -22,6 +22,13 @@ def heading(symbol: str, name: str, play: dict[str, Any], locked: bool = False) 
     )
 
 
+def closing(price: int) -> str:
+    return (
+        '<div class="quote-price"><div class="quote-credit">Thiết kế &amp; Phát triển bởi <strong>PHAM THANH</strong></div>'
+        f'<small>Đóng cửa · đồng/cp</small><div class="hero-price">{fmt(price)}</div>'
+    )
+
+
 def overview(
     db: Any, mode: str, floor: float, minimum: int, play: dict[str, Any]
 ) -> tuple[int, int, int]:
@@ -39,9 +46,7 @@ def overview(
         f"""<div class="quote"><div><small>{db.info.get("floor", "HOSE")}　 /　 {html.escape(db.info["industry"])}　 /　 {db.book}</small>
     {heading(s, db.info["name"], play)}
     <small>Giá ngày {db.asof:%d/%m/%Y}　 ·　 {db.period_label} · {db.period_end:%d/%m/%Y} · Trễ {(db.asof - db.period_end).days} ngày　 ·　 {html.escape(mode)}</small></div>
-    <div><small style="opacity:0.75;">Thiết kế & Phát triển bởi <b>PHAM THANH</b></small><br><small>Đóng cửa · đồng/cp</small><div class="hero-price">{fmt(price)}</div>
-
-    <small>GTKL 20 phiên · {f"{med:.1f}" if med is not None else "—"} tỷ</small></div></div>""",
+    {closing(price)}<small>GTKL 20 phiên · {f"{med:.1f}" if med is not None else "—"} tỷ</small></div></div>""",
         unsafe_allow_html=True,
     )
     if (med is not None and med < floor) or price < minimum:

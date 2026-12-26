@@ -176,6 +176,8 @@ def report(db: Any, s: str, section: str, y: int, q: int) -> Row:
         if (r.get("ticker"), r.get("yearReport"), r.get("lengthReport")) != (s, y, q):
             return False
         pub = r.get("publicDate")
+        if r.get("provider") == "CafeF" and r.get("availableFor") == str(cutoff):
+            pub = r["availableFor"]
         update = r.get("updateDate")
         return (
             isinstance(pub, str)

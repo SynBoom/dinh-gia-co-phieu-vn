@@ -112,6 +112,8 @@ class Reports:
         check(len(matches) == 1, "MISSING_OR_DUPLICATE")
         row = matches[0]
         pub = row.get("publicDate")
+        if row.get("provider") == "CafeF" and row.get("availableFor") == str(self.day):
+            pub = row["availableFor"]
         update = row.get("updateDate")
         check(
             pub

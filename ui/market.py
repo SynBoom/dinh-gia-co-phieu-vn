@@ -18,7 +18,7 @@ from store import Store, pack
 from ui.auto import prepare
 from ui.common import fmt, ss
 from ui.comparison import compare
-from ui.overview import heading
+from ui.overview import closing, heading
 
 
 def resolve(db: Any, store: Store) -> None:
@@ -109,7 +109,12 @@ def load(store: Store, mode: str, force: bool, s: str) -> Any:
 
 
 def locked_view(db: Any) -> None:
-    st.markdown(heading(db.symbol, db.info["name"], PLAY[db.book]), unsafe_allow_html=True)
+    title = heading(db.symbol, db.info["name"], PLAY[db.book])
+    price = raw(db, db.symbol, str(db.asof))
+    st.markdown(
+        f'<div class="quote"><div>{title}<small>Giá ngày {db.asof:%d/%m/%Y}</small></div>{closing(price)}</div></div>',
+        unsafe_allow_html=True,
+    )
     compare(
         {
             k: dict(period_label=name, error="Chờ xác nhận số cổ phiếu lưu hành")
@@ -125,6 +130,17 @@ def locked_view(db: Any) -> None:
 
 def guard(db: Any, store: Store) -> None:
     ss.exchange = db.info["floor"]
+    if db.provider != "Vietcap":
+        info = db.provenance[db.symbol + ":provider"]
+        label = "HTTP " + str(info["vietcap_status"]) if info["vietcap_status"] else "gián đoạn"
+        if db.provider == "CafeF":
+            st.warning(
+                f"BCTC dự phòng · CafeF · Vietcap {label}, VNDIRECT không khả dụng. Bảng hiện tại chưa xác nhận ngày công bố. Không dùng cho định giá lịch sử. Dòng tiền quý chỉ tách lũy kế khi đối chiếu được số đầu kỳ."
+            )
+        else:
+            st.info(
+                f"BCTC dự phòng · VNDIRECT · Vietcap {label}. Dùng mốc cập nhật của nguồn, chưa xác nhận ngày công bố hay kiểm toán."
+            )
     if ss.exchange == "UPCOM":
         st.warning(
             "UPCOM · Biên độ thông thường ±15%. Thanh khoản có thể thấp, cần kiểm tra khối lượng khớp lệnh."

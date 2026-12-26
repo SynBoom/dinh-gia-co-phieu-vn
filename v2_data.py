@@ -23,7 +23,9 @@ def accounts(db: Any) -> tuple[Annual, Metrics | None, dict[str, float]]:
     closing = Equity(field(bs, "bsa78"), field(bs, "bsa210"))
     profit = field(inc, "isa22")
     published = max(
-        date.fromisoformat(annual(db, s, k, y)["publicDate"][:10])
+        db.asof
+        if getattr(db, "provider", "") == "CafeF"
+        else date.fromisoformat(annual(db, s, k, y)["publicDate"][:10])
         for k in (("BS", "IS") if db.book == "BANK" else ("BS", "IS", "CF"))
     )
     version = f"FY{y}-API"

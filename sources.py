@@ -11,14 +11,17 @@ from functools import lru_cache
 from types import SimpleNamespace
 from typing import Any
 from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 import yaml
 
+from cafef_reports import endpoint, tables
 from engines.registry import ENGINES
 from normalizer import ROOT, Block, D, Frozen, check, digest, report
 from sector_policy import reserved
-from store import Store
+from store import Store, pack
+from vnd_reports import convert
 
 VN = timezone(timedelta(hours=7))
 VND = "https://api-finfo.vndirect.com.vn/v4/"
@@ -44,16 +47,26 @@ def frozen():
     return Frozen()
 
 
-def fetch(url):
-    headers = {"User-Agent": "Mozilla/5.0", "Accept": "*/*"}
-    if url.startswith(VC):
-        headers.update(
-            Origin="https://trading.vietcap.com.vn", Referer="https://trading.vietcap.com.vn/"
-        )
+def fetch(url: str) -> bytes:
+    host = urlsplit(url).hostname or ""
+    if host.endswith(".vndirect.com.vn"):
+        origin = "https://dstock.vndirect.com.vn"
+    elif host.endswith(".cafef.vn"):
+        origin = "https://cafef.vn"
+    else:
+        origin = "https://" + host
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "application/json, text/plain, */*"
+        if ".ashx" in url or host.startswith(("api", "dchart", "trading"))
+        else "text/html,application/xhtml+xml,*/*;q=0.8",
+        "Origin": origin,
+        "Referer": origin + "/",
+    }
     for i in range(2):
         try:
             with urlopen(Request(url, headers=headers), timeout=17) as r:
-                data = r.read(24_000_001)
+                data = bytes(r.read(24_000_001))
                 check(0 < len(data) <= 24_000_000, "Phản hồi vượt giới hạn")
                 return data
         except HTTPError as exc:
@@ -65,6 +78,7 @@ def fetch(url):
             if i:
                 raise
         time.sleep(1.5)
+    raise Block("Không nhận được dữ liệu")
 
 
 def sector(s: str, code: str) -> str:
@@ -89,7 +103,13 @@ def validate_raw(key, b):
         check(b"divEvents" in b, "Không nhận diện được trang tin CafeF")
     else:
         obj = json.loads(b)
-        if part in SECTIONS:
+        if ":cfstat:" in key:
+            check(
+                (obj.get("isSuccess") is True and obj.get("value", {}).get("data"))
+                or (obj.get("Success") is True and obj.get("Data")),
+                "CafeF thiếu bảng",
+            )
+        elif part in SECTIONS:
             check(
                 obj["data"]["years"]
                 and all(x["ticker"] == key.split(":")[0] for x in obj["data"]["years"]),
@@ -100,7 +120,8 @@ def validate_raw(key, b):
         else:
             check(obj.get("data") or part == "tape", "Nguồn trả rỗng")
             check(
-                obj.get("totalPages", 1) <= 1 or part in ("shares", "price"), "Thiếu trang dữ liệu"
+                obj.get("totalPages", 1) <= 1 or part in ("shares", "price", "ANNUAL", "QUARTER"),
+                "Thiếu trang dữ liệu",
             )
     return b
 
@@ -116,6 +137,10 @@ class Feed:
         self.meta: dict[str, Any] = {}
         self.stale: list[str] = []
         self.calls = 0
+        self.backup: dict[str, dict[str, Any]] = {}
+        self.books: dict[str, str] = {}
+        self.restricted: dict[str, int] = {}
+        self.report_days: dict[str, date] = {}
 
     def get(self, key: str, url: str, ttl: int, sample: Any = None, archive: Any = None) -> bytes:
         if key in self.memo:
@@ -133,7 +158,17 @@ class Feed:
                 validate_raw(key, b)
                 row = self.store.put(tag, "fixture:" + key if self.demo else url, b, archive)
             except (ValueError, OSError, KeyError, IndexError, TypeError) as e:
-                if not row:
+                status = (
+                    e.code
+                    if isinstance(e, HTTPError)
+                    else next((v for v in (403, 429) if f"HTTP {v}" in str(e)), None)
+                )
+                if url.startswith(VC) and (
+                    status in (403, 429) or not row or isinstance(e, (TimeoutError, HTTPError))
+                ):
+                    self.restricted[key.split(":")[0]] = status or 0
+                    raise Block(f"Vietcap HTTP {status}") from None
+                if not row or ":vnd:" in key:
                     raise Block(f"{key} · {str(e)[:140]}") from None
                 self.stale.append(key)
         self.meta[key] = {
@@ -245,9 +280,86 @@ class Feed:
         check(key not in self.stale, "STALE_NEWS")
         return str(raw.decode("utf-8-sig"))
 
+    def vnd_data(self, s: str, book: str, day: date) -> dict[str, Any]:
+        pages = {}
+        for kind in ("ANNUAL", "QUARTER"):
+            size = (
+                10000
+                if book in ("BANK", "INSURER")
+                else 5000
+                if book == "BROKER"
+                else 3000
+                if kind == "ANNUAL"
+                else 2000
+            )
+            url = (
+                VND
+                + f"financial_statements?q=code:{s}~reportType:{kind}&sort=fiscalDate:desc&size={size}"
+            )
+            pages[kind] = self.get(s + ":vnd:" + kind, url, 21600)
+        return convert(s, book, day, pages)
+
+    def cafe_data(self, s: str, book: str, day: date) -> dict[str, Any]:
+        def get(item: tuple[str, str]) -> tuple[tuple[str, str], dict[str, Any]]:
+            section, t = item
+            key = f"{s}:cfstat:{book}:{section}:{t}"
+            return item, json.loads(self.get(key, endpoint(s, book, section, t), 21600))
+
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            docs = dict(
+                pool.map(get, [(section, t) for section in SECTIONS for t in ("NAM", "QUY")])
+            )
+        return tables(s, book, day, now().date(), docs)
+
+    def alternative(self, s: str, k: str) -> Any:
+        if s not in self.backup:
+            book = self.books.get(s, "")
+            day = self.report_days.get(s, self.limit)
+            provider = "VNDIRECT"
+            reason = ""
+            failures = (
+                ValueError,
+                TypeError,
+                KeyError,
+                IndexError,
+                OSError,
+                AttributeError,
+                ArithmeticError,
+            )
+            try:
+                data = self.vnd_data(s, book, day)
+            except failures as err:
+                reason = str(err)[:140]
+                provider = "CafeF"
+                try:
+                    data = self.cafe_data(s, book, day)
+                except failures as exc:
+                    status = self.restricted[s]
+                    label = f"HTTP {status}" if status else "gián đoạn"
+                    raise Block(
+                        f"Vietcap {label} · VNDIRECT {reason[:61]} · CafeF {str(exc)[:71]}"
+                    ) from None
+                self.stale = [x for x in self.stale if not x.startswith(s + ":vnd:")]
+            for part, doc in data.items():
+                tag = s + ":" + part
+                self.meta.pop(tag, None)
+                self.stale = [x for x in self.stale if x != tag]
+                self.store.put(
+                    self.mode + "|" + provider + "|" + tag, provider, pack(doc).encode(), (s, part)
+                )
+            self.backup[s] = data
+            self.meta[s + ":provider"] = {
+                "name": provider,
+                "vietcap_status": self.restricted[s],
+                "vnd_error": reason,
+            }
+        return self.backup[s][k]
+
     def source(self, s: str, k: str) -> Any:
         check(bool(re.fullmatch("[A-Z0-9]{3}", s)), "Mã không hợp lệ")
         if k in SECTIONS:
+            if s in self.restricted:
+                return self.alternative(s, k)
             url = VC + s + "/financial-statement?section=" + SECTIONS[k]
             ttl = 6 * 3600
         else:
@@ -315,6 +427,8 @@ class Feed:
                 (s, k) if k in SECTIONS else None,
             )
         except Block:
+            if k in SECTIONS and s in self.restricted:
+                return self.alternative(s, k)
             if self.demo or k != "price":
                 raise
             dates, tape = self.tape()
@@ -328,17 +442,22 @@ class Feed:
             or book in ("BANK", "REAL_ESTATE", "BROKER", "INSURER", "TECH", "BUILD", "INFRA"),
             "SKIP · Ngoài phạm vi",
         )
+        self.books[s] = book
+        self.report_days[s] = day
         sections = ("IS", "BS") if book == "BANK" else tuple(SECTIONS)
         files = {s + "_" + k + ".json": self.source(s, k) for k in sections}
+        if s in self.backup:
+            files = {s + "_" + k + ".json": self.backup[s][k] for k in sections}
         db = SimpleNamespace(symbol=s, asof=day, book=book, files=files)
+        db.provider = self.meta.get(s + ":provider", {}).get("name", "Vietcap")
         common = None
         for k in sections:
             years = {
                 x["yearReport"]
                 for x in files[s + "_" + k + ".json"]["data"]["years"]
                 if x.get("lengthReport") == 5
-                and x.get("publicDate")
-                and x["publicDate"][:10] <= str(day)
+                and (x.get("publicDate") or x.get("availableFor"))
+                and (x.get("publicDate") or x["availableFor"])[:10] <= str(day)
                 and x["yearReport"] < day.year
             }
             common = years if common is None else common & years
@@ -361,7 +480,8 @@ class Feed:
                         or not 1 <= q <= 4
                     ):
                         raise ValueError("QUARTER")
-                    if r.get("publicDate") and date.fromisoformat(r["publicDate"][:10]) <= day:
+                    stamp = r.get("publicDate") or r.get("availableFor")
+                    if stamp and date.fromisoformat(stamp[:10]) <= day:
                         candidates.append((y, q))
             db.latest_quarter = max(candidates, default=None)
         except (KeyError, TypeError, ValueError, AttributeError):
@@ -377,8 +497,8 @@ class Feed:
         check(info["book"] != "SKIP", "SKIP · " + info["industry"] + " ngoài phạm vi")
         if not self.demo:
             with ThreadPoolExecutor(max_workers=3) as pool:
-                list(pool.map(lambda key: self.source(s, key), ("price", "cafe", "IS")))
-                self.source(s, "BS")
+                list(pool.map(lambda key: self.source(s, key), ("price", "cafe")))
+
         price = self.source(s, "price")
         cafe = self.source(s, "cafe")
         days = sorted(

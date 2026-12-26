@@ -61,8 +61,13 @@ def theme() -> None:
     .mark{background:#006855;color:white;width:40px;height:40px;border-radius:12px;text-align:center;line-height:40px}
     .eyebrow{font-size:11px;letter-spacing:1.45px;font-weight:700;color:#487178;text-transform:uppercase}
     .co{font-size:29px;font-weight:750;line-height:1.35;letter-spacing:-1px;margin:7px 0}
-    .quote{background:#123948;color:#f5fffe;padding:20px 25px;border-radius:16px;display:flex;justify-content:space-between;gap:15px;align-items:center;flex-wrap:wrap}
+    .quote{background:#123948;color:#f5fffe;padding:20px 25px;border-radius:16px;display:flex;justify-content:space-between;gap:15px;align-items:flex-start;flex-wrap:wrap}
     .quote small{color:#b9d9da;font-weight:500}
+    .quote>div:first-child{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
+    .quote-price{margin-left:auto;text-align:right;max-width:100%}
+    .quote .quote-credit{font-size:14px;line-height:1.45;color:#f5fffe;font-weight:550;margin-bottom:10px}
+    .quote .quote-credit strong{font-weight:750;color:#9ef5d9;letter-spacing:.035em;white-space:nowrap}
+    @media(max-width:760px){.quote{padding:16px}.quote-price{order:-1;width:100%}}
     .hero-price{font-size:32px;font-weight:690;letter-spacing:-1px}
     .tile{background:#fff;border:1px solid #dce6e9;padding:16px 20px;border-radius:14px;min-height:129px}
     .tile.focus{background:#e0f3ed;border-color:#77b7a7}

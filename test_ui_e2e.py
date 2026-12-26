@@ -103,6 +103,13 @@ class BrowserTest(unittest.TestCase):
             def lookup(code: str) -> None:
                 page.get_by_role("textbox", name="Mã cổ phiếu").fill(code)
                 page.get_by_role("button", name="Mở định giá").click()
+                if code and code not in ("ZZZ", "@#!"):
+                    expect(page.locator(".co").filter(has_text=code)).to_have_count(1)
+                    expect(page.locator(".co")).to_have_count(1)
+                    expect(
+                        page.locator(".st-key-comparison_FY").get_by_role("link", name=f":{code})")
+                    ).to_have_count(1)
+                    expect(page.locator(".st-key-comparison_FY")).to_have_count(1)
 
             def check_save() -> None:
                 restore = page.get_by_role("button", name="Dùng lại số đề xuất", exact=True)
@@ -146,6 +153,14 @@ class BrowserTest(unittest.TestCase):
 
             cards = page.locator(".tile .val")
             expect(cards).to_have_count(3, timeout=30000)
+            for width in (1024, 390, 1500):
+                page.set_viewport_size({"width": width, "height": 1000})
+                page.wait_for_function("""() => {
+                    const box = s => document.querySelector(s)?.getBoundingClientRect()
+                    const c = box('.quote-credit'), h = box('.quote'), p = box('.quote-price small')
+                    return c && h && p && c.bottom <= p.top && c.top >= h.top &&
+                        c.top - h.top < 28 && Math.abs(h.right - c.right) < 30
+                }""")
             books = yaml.safe_load((ROOT / "sector_playbooks.yaml").read_text(encoding="utf8"))
             for code, key in (
                 ("HPG", "FCFF"),
@@ -161,6 +176,10 @@ class BrowserTest(unittest.TestCase):
                 expect(page.locator(".co")).to_contain_text(code)
                 expect(page.get_by_text("TTM Q3/2026", exact=True).first).to_be_visible()
                 expect(page.get_by_text("FY2025", exact=True).first).to_be_visible()
+                credit = page.locator(".quote .quote-credit")
+                expect(credit).to_have_text("Thiết kế & Phát triển bởi PHAM THANH")
+                expect(credit).to_be_visible()
+                expect(page.locator(".quote-price small").first).to_have_text("Đóng cửa · đồng/cp")
                 expect(page.locator(".philosophy")).to_contain_text(
                     " / ".join(books[key]["investors"])
                 )
@@ -368,6 +387,10 @@ class BrowserTest(unittest.TestCase):
                     "IDC": "REAL_ESTATE",
                     "VEA": "FCFF",
                 }.get(code, "INFRA")
+                credit = page.locator(".quote .quote-credit")
+                expect(credit).to_have_text("Thiết kế & Phát triển bởi PHAM THANH")
+                expect(credit).to_be_visible()
+                expect(page.locator(".quote-price small").first).to_have_text("Đóng cửa · đồng/cp")
                 expect(page.locator(".philosophy")).to_contain_text(
                     " / ".join(books[branch]["investors"])
                 )
