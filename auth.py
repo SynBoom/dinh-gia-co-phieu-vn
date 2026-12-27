@@ -10,6 +10,8 @@ from threading import Lock
 import streamlit as st
 from dotenv import dotenv_values
 
+TITLE = "Định giá Nội tại chứng khoán Việt Nam"
+
 
 class Attempts:
     def __init__(self) -> None:
@@ -84,7 +86,7 @@ def require_login() -> None:
         st.stop()
     gate = attempts(version)
     seconds = math.ceil(gate.until - time.monotonic())
-    st.title("Đăng nhập · Giá trị Việt Nam")
+    st.title("Đăng nhập · " + TITLE)
     with st.form("access", clear_on_submit=True):
         entry = st.text_input("Mật khẩu", type="password", disabled=seconds > 0)
         submit = st.form_submit_button("Đăng nhập", disabled=seconds > 0)

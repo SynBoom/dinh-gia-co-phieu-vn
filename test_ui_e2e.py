@@ -207,6 +207,15 @@ class BrowserTest(unittest.TestCase):
                         expect(save).to_have_count(0)
                         entry = page.locator(f".st-key-sector_shares_{code} input")
                         expect(entry).to_have_value("")
+                        for name, part in (
+                            ("Vietstock", code + "-ctcp.htm"),
+                            ("CafeF", code.lower() + "-cong-ty.chn"),
+                        ):
+                            link = page.get_by_role("link", name=f"{name} · {code}")
+                            expect(link).to_be_visible()
+                            self.assertIn(part, link.get_attribute("href") or "")
+                        page.locator(f".st-key-sector_pick_{code}_Vietstock button").click()
+                        expect(entry).not_to_have_value("")
                         entry.fill("123456789")
                         entry.press("Enter")
                         expect(
@@ -426,6 +435,9 @@ class BrowserTest(unittest.TestCase):
                     expect(page.locator(".st-key-price_position")).to_be_visible()
                     expect(page.get_by_text("Beta 2 năm (", exact=False).first).to_be_visible()
                 if code == "ACV":
+                    expect(page.locator(".st-key-normalized_reference")).to_contain_text(
+                        "Tham chiếu chuẩn hóa · đồng/cp"
+                    )
                     expect(page.get_by_role("button", name="Lưu phân tích")).to_be_disabled()
                     page.locator(".st-key-sector_v3_ACV_payout").get_by_role("slider").press(
                         "PageUp"

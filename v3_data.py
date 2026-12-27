@@ -13,6 +13,7 @@ from cafef_v3 import Decision, IssuerProof, Overview, count, decide, read
 from normalizer import Block, check, field
 
 FROZEN = Path(__file__).parent / "fixtures" / "v3" / "P0_V3_20261226_171831.zip"
+SAMPLE_DAY = date.fromisoformat(FROZEN.stem.split("_")[2])
 HASH = "d5d651eba013c5d4729037bce469528edc01ef8983b2760004856a9071f66a7f"
 ROUTES = {
     s: kind
@@ -47,7 +48,7 @@ def replay() -> dict[str, bytes]:
 def votes(
     raw: dict[str, bytes], s: str, day: date, proof: IssuerProof | None = None
 ) -> tuple[Decision, Overview]:
-    check(day == date(2026, 12, 26), "SNAPSHOT_DATE")
+    check(day == SAMPLE_DAY, "SNAPSHOT_DATE")
     cafe = read(s, day, lambda url: raw[s + "_" + url.split("/")[-1].split(".")[0] + ".json"])
     errors = list(cafe.errors)
     quotes: dict[str, tuple[str, date, int]] = {}
@@ -121,7 +122,24 @@ class Reports:
             and (not update or date.fromisoformat(update[:10]) <= self.day),
             "PUBLICATION",
         )
+        if q != 5 and k != "BS":
+            check(
+                not any(row.get(flag) for flag in ("isCumulative", "isYTD", "cumulative")),
+                "UNVERIFIED_DISCRETE_QUARTERS",
+            )
         return row
+
+    def has_year(self, k: str, y: int) -> bool:
+        return any(
+            a.get("ticker") == self.symbol
+            and a["yearReport"] == y
+            and a.get("lengthReport") == 5
+            and str(date(y, 12, 31))
+            <= (a.get("publicDate") or a.get("availableFor") or "")[:10]
+            <= str(self.day)
+            and (not a.get("updateDate") or a["updateDate"][:10] <= str(self.day))
+            for a in self.rows[k]["years"]
+        )
 
     def flow(self, k: str, key: str, end: date, flags: set[str]) -> float:
         check(k in ("IS", "CF"), "FLOW_ONLY")
@@ -139,6 +157,9 @@ class Reports:
             )
             return sum(field(self.get(k, y - int(i > q), i), key) for i in range(1, 5))
         fy = y - int(q < 4)
+        if not self.annual_basis and not self.has_year(k, fy):
+            flags.add("Chờ BCTC năm · dùng bốn quý rời đã công bố")
+            return sum(field(self.get(k, y - int(i > q), i), key) for i in range(1, 5))
         annual = field(self.get(k, fy), key)
         if q == 4:
             return annual

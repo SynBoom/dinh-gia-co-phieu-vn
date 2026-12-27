@@ -16,6 +16,7 @@ from ui.auto import remember, restore
 from ui.common import fmt, ss
 from ui.comparison import compare
 from ui.history import save_panel
+from ui.midcycle import show_cycle
 from ui.overview import closing, heading
 from ui.scenarios import price_panel
 from v3_data import fiscal
@@ -225,6 +226,15 @@ def new_panel(
             pair[key] = dict(period_label=label, error=reason)
     with left:
         compare(pair, s)
+        cycle = None
+        if requested == "TTM" and db.book in ("TECH", "INFRA"):
+            cycle = show_cycle(
+                db,
+                params[FIELDS["g"][0]],
+                params[FIELDS["w"][0]],
+                params[FIELDS["t"][0]],
+                params[FIELDS["tax"][0]],
+            )
         current = pair[requested]
         if "error" in current:
             with st.container(key="price_position"):
@@ -234,9 +244,14 @@ def new_panel(
                 st.caption(
                     "Tỷ lệ chi trả đang đặt ở 0% sau làm tròn. Chỉ thử DDM nếu có bằng chứng về cổ tức tiền mặt."
                 )
+            if cycle:
+                st.caption(
+                    "Chỉ có tham chiếu chuẩn hóa. Chưa có giá trị Cơ sở để lưu hoặc so sánh với thị giá."
+                )
+                return
             st.info("Kỳ đã chọn bị khóa. Kiểm tra giả định hoặc chọn kỳ còn lại.")
             return
-        q: dict[str, Any] = dict(current, comparison=pair, recommendations=db.auto)
+        q: dict[str, Any] = dict(current, comparison=pair, recommendations=db.auto, mid_cycle=cycle)
         db.period_label = q["period_label"]
         st.subheader("Giá trị nội tại · " + db.period_label)
         st.caption("Phương pháp chính " + q["method"] + " · " + q["model_label"])

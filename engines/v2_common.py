@@ -133,7 +133,7 @@ class Snapshot:
         check(
             a.version.strip() and date(a.year, 12, 31) <= a.published <= self.day, "FY_PUBLICATION"
         )
-        if self.symbol == "VCB" and a.year == 2025:
+        if self.symbol == "VCB" and a.year == ORIGINAL.year - 1:
             revised = eligible_revision(DISCLOSURE.isoformat(), self.day.isoformat())
 
             expected = (35211411, 224587750) if revised else (35177663, 224558726)

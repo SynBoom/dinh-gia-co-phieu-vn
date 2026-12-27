@@ -17,7 +17,7 @@ Row = dict[str, Any]
 ROOT = Path(__file__).resolve().parent
 ZIP = ROOT / "fixtures" / "P0_Golden_Candidate_20261222_202121_431312.zip"
 SHA = "72b37eb3cce81c53550d76c7d7192c42e83a1a55f02ad3de48990ebe2c7c1637"
-D = date(2026, 12, 22)
+D = date.fromisoformat(ZIP.stem.split("_")[3])
 
 
 class Block(ValueError):
@@ -127,7 +127,9 @@ def pair(a: float, lo: float, hi: float, b: float, low: float, high: float) -> i
 def raw(db: Any, s: str, day: str) -> int:
     t = date.fromisoformat(day)
     check(t <= getattr(db, "asof", D), "AS_OF")
-    ex = "VNM_ex.json" in db.files and s == "VNM" and "2025-05-13" <= day <= "2025-05-15"
+    ex = s == "VNM" and any(
+        r.get("date") == day for r in db.files.get("VNM_ex.json", {}).get("data", [])
+    )
     a = db.files[s + ("_ex.json" if ex else "_price.json")]["data"]
     b = db.files[s + ("_exc.json" if ex else "_cafe.json")]["Data"]["Data"]
     x = single(
@@ -212,7 +214,7 @@ def quarters(db: Any, s: str, y: int, n: int, key: str) -> Never:
     if n == 4:
         published = field(annual(db, s, section, y), key)
     else:
-        check((s, y, key) == ("DGW", 2026, "cfa19"), "NO_CUMULATIVE_REFERENCE")
+        check((s, y, key) == ("DGW", D.year, "cfa19"), "NO_CUMULATIVE_REFERENCE")
 
         published = -1958650728
     delta = sum(field(report(db, s, section, y, q), key) for q in range(1, n + 1)) - published

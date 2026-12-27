@@ -1,4 +1,4 @@
-"""Gate 2. All amounts VND, all rates decimal. FY2025 is the frozen earnings base."""
+"""Gate 2. All amounts VND, all rates decimal."""
 
 from copy import copy
 from datetime import date
@@ -6,7 +6,7 @@ from typing import Any
 
 from engines.models import BOOKS as BOOKS
 from engines.models import TAX
-from normalizer import Block, annual, check, field, num, report
+from normalizer import Block, D, annual, check, field, num, report
 from periods import flows, latest
 from sector_policy import guard_v1
 
@@ -67,7 +67,7 @@ def inputs(db: Any, s: str, maintenance_da: float = 1.0) -> dict[str, Any]:
     guard_v1(db, s)
     if not hasattr(db, "book"):
         route(s)
-    year = getattr(db, "fy", 2025)
+    year = getattr(db, "fy", getattr(db, "asof", D).year - 1)
     check(num(maintenance_da, "maintenance_da") > 0, "MAINTENANCE")
     if getattr(db, "ttm_rows", None):
         inc, cf, bs, prior = db.ttm_rows

@@ -9,6 +9,9 @@ def broker(c: Case) -> Result:
     p = c.plan
     last = c.end.year - int(c.end.month != 12)
 
+    if not c.db.annual_basis and not all(c.db.has_year(k, last) for k in ("IS", "BS")):
+        last -= 1
+
     def equity(y: int) -> float:
         row = c.db.get("BS", y)
         nci = field(row, "bsa210")

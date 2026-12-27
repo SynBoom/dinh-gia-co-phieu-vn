@@ -29,7 +29,7 @@ def accounts(db: Any) -> tuple[Annual, Metrics | None, dict[str, float]]:
         for k in (("BS", "IS") if db.book == "BANK" else ("BS", "IS", "CF"))
     )
     version = f"FY{y}-API"
-    if s == "VCB" and y == 2025:
+    if s == "VCB" and y == ORIGINAL.year - 1:
         revised = eligible_revision(DISCLOSURE.isoformat(), db.asof.isoformat())
         published = DISCLOSURE if revised else ORIGINAL
         version = VCB_REVISED if revised else "VCB-FY2025-original"
@@ -109,7 +109,9 @@ def latest_view(db: Any, v: Snapshot) -> tuple[Snapshot, dict[str, float]]:
     cf = {} if bank else flows(db, "CF", ("cfa18",), notes)
     bs, prior = (report(db, db.symbol, "BS", yr, q) for yr in (y, y - 1))
     if v.annual.version == VCB_REVISED:
-        notes.append("Bản hồi tố 30/10/2026 · chưa xác định phân bổ điều chỉnh từng quý")
+        notes.append(
+            f"Bản hồi tố {DISCLOSURE:%d/%m/%Y} · chưa xác định phân bổ điều chỉnh từng quý"
+        )
     metrics, indicators = indicate(db.book, bs, prior, inc, cf)
     t = Trailing(
         v.symbol,

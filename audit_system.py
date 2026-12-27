@@ -7,14 +7,38 @@ from unittest.mock import patch
 
 from streamlit.testing.v1 import AppTest
 
-from sources import FROZEN, ONLINE
+from market_v3 import MarketFeed
+from sources import FROZEN, ONLINE, now
 from store import Store
 from ui.comparison import value
 
 SYMBOLS = "HPG NKG MWG VCB MBB NLG KDH SSI BVH REE GMD FPT CTD PVS ACV".split()
 
 
-def audit(online: bool = False) -> None:
+def probes(store: Store) -> list[str]:
+    feed = MarketFeed(store, ONLINE, True)
+    failures = []
+    for name, loader in (("VNDIRECT", feed.vnd_data), ("CafeF", feed.cafe_data)):
+        try:
+            data = loader("HPG", "FCFF", now().date())
+            for k, keys in {
+                "IS": ("isa3", "isa5", "isa20"),
+                "BS": ("bsa78", "bsa53"),
+                "CF": ("cfa18", "cfa19"),
+            }.items():
+                for group in ("years", "quarters"):
+                    row = data[k]["data"][group][0]
+                    for key in keys:
+                        if row.get(key) is None:
+                            raise ValueError(key)
+            print(f"\n{name} · HPG IS/BS/CF đạt")
+        except Exception as exc:
+            failures.append(f"{name} HPG {type(exc).__name__} {str(exc)[:90]}")
+    return failures
+
+
+def audit(online: bool = False, strict: bool = False) -> None:
+    failures: list[str] = []
     mode = ONLINE if online else FROZEN
     with (
         TemporaryDirectory() as tmp,
@@ -42,6 +66,7 @@ def audit(online: bool = False) -> None:
                 raise RuntimeError(symbol + " " + app.exception[0].message)
             if "data" not in app.session_state:
                 print(f"|{symbol}|—|—|—|—|0|—|—|{app.error[0].value}|", flush=True)
+                failures.append(symbol + " · không tải được")
                 continue
             db = app.session_state["data"]
             if db.symbol != symbol:
@@ -65,6 +90,16 @@ def audit(online: bool = False) -> None:
                     for x in kind
                 ),
             ]
+            if not all(checks):
+                failures.append(symbol + " · thiếu thành phần giao diện hoặc quý")
+            if online:
+                if db.provider != "Vietcap":
+                    failures.append(symbol + " · Vietcap dự phòng " + db.provider)
+                if db.vote_count < 3 or db.cafe.errors:
+                    failures.append(
+                        f"{symbol} · {db.vote_count}/3 nguồn cổ phiếu · "
+                        + ", ".join(db.cafe.errors)
+                    )
             values = ["—", "—"]
             status = "Chờ xác nhận" if not getattr(db, "resolved", None) else "Khóa"
             if "Lưu phân tích" in buttons and not buttons["Lưu phân tích"].disabled:
@@ -81,8 +116,18 @@ def audit(online: bool = False) -> None:
                 flush=True,
             )
 
+        if online and strict:
+            failures.extend(probes(Store()))
+    if strict and failures:
+        print("\n### Cần kiểm tra")
+        for failure in failures:
+            print("- " + failure)
+        raise SystemExit(1)
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--live", action="store_true")
-    audit(parser.parse_args().live)
+    parser.add_argument("--strict", action="store_true")
+    args = parser.parse_args()
+    audit(args.live, args.strict)

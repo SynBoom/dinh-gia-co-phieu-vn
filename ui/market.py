@@ -14,6 +14,7 @@ from market_v3 import NEW, MarketFeed, overview_data
 from news import headlines
 from normalizer import check, eligible, market, raw
 from sector_rates import propose
+from share_policy import amounts, synchronize
 from sources import FROZEN, PLAY
 from store import Store, pack
 from ui.auto import controls, prepare
@@ -21,6 +22,8 @@ from ui.common import fmt, ss
 from ui.comparison import compare
 from ui.new_sectors import controls as new_controls
 from ui.overview import closing, heading
+from ui.share_picker import picker
+from v3_data import SAMPLE_DAY
 
 
 def resolve(db: Any, store: Store) -> None:
@@ -55,6 +58,7 @@ def resolve(db: Any, store: Store) -> None:
     )
     db.resolved = decision.shares
     db.vote_count = len(votes) + int(db.cafe.shares is not None)
+    synchronize(store, db)
     if db.resolved:
         record(store, db)
     db.fallback = [x for x in db.fallback if x not in (s + ":shares", s + ":vs")]
@@ -88,7 +92,7 @@ def record(store: Store, db: Any) -> None:
 def load(store: Store, mode: str, force: bool, s: str) -> Any:
     feed = MarketFeed(public_store(store), mode, force)
     if feed.demo and s in NEW:
-        feed.limit = date(2026, 12, 26)
+        feed.limit = SAMPLE_DAY
     db = feed.detail(s)
     raw(db, s, str(db.asof))
     if feed.demo and s not in NEW and db.book in ("FCFF", "FCFE"):
@@ -172,6 +176,8 @@ def guard(db: Any, store: Store) -> None:
         )
     if not hasattr(db, "decision"):
         return
+    if getattr(db, "share_notice", ""):
+        st.info(db.share_notice)
     if db.resolved:
         if db.decision.status != "MATCH" or len(db.decision.sources) == 2:
             st.caption(
@@ -180,36 +186,14 @@ def guard(db: Any, store: Store) -> None:
                 + " · đối chiếu tại ngày tải, kiểm tra ngày hiệu lực nếu thay đổi vốn."
             )
         return
-    if db.vote_count != 3:
-        locked_view(db)
-        st.error("Chưa đủ hai nguồn đồng thuận. Hãy làm mới dữ liệu để kiểm tra số cổ phiếu.")
-        st.stop()
-    with store.conn() as c:
-        exists = c.execute("SELECT 1 FROM sqlite_master WHERE name='share_votes'").fetchone()
-        old = (
-            c.execute(
-                "SELECT number,decision FROM share_votes WHERE mode=? AND symbol=? AND day=? AND evidence=?",
-                (db.mode, db.symbol, str(db.asof), db.evidence),
-            ).fetchone()
-            if exists
-            else None
-        )
-    if old:
-        db.resolved = old[0]
-        db.decision = replace(
-            db.decision,
-            shares=old[0],
-            status="MANUAL",
-            sources=tuple(json.loads(old[1])["sources"]),
-        )
-        record(store, db)
-        if db.book in PLUGINS:
-            db.auto = propose(MarketFeed(public_store(store), db.mode), db)
-        st.caption(f"Đã dùng xác nhận đã lưu {fmt(old[0])} cổ phiếu.")
-        return
     locked_view(db)
-    st.warning("Ba nguồn chưa thống nhất số cổ phiếu đang lưu hành.")
-    st.json(json.loads(db.evidence))
+    if db.decision.status == "STALE":
+        st.stop()
+    if db.vote_count < 2 or not getattr(db, "evidence", ""):
+        st.error("Không đủ hai nguồn tham chiếu. Hãy làm mới dữ liệu.")
+        st.stop()
+    st.warning("Chưa có đồng thuận hợp lệ về số cổ phiếu đang lưu hành.")
+    picker(db.symbol, db.info["floor"], amounts(db.evidence), "sector_manual_" + db.symbol)
     n = st.number_input(
         "Xác nhận số cổ phiếu đang lưu hành thực tế (cổ phiếu)",
         min_value=1,
@@ -223,13 +207,16 @@ def guard(db: Any, store: Store) -> None:
     source = st.text_input("Nguồn xác nhận và ngày hiệu lực", key="sector_proof_" + db.symbol)
     if not st.button("Xác nhận và lưu", disabled=not n or not source.strip()):
         st.stop()
-    db.resolved = count(n)
-    db.decision = replace(
-        db.decision, shares=db.resolved, status="MANUAL", sources=(source.strip(),)
-    )
+    synchronize(store, db, source.strip(), count(n))
+    if not db.resolved:
+        st.stop()
     record(store, db)
+    feed = MarketFeed(public_store(store), db.mode)
+    feed.floor = db.info["floor"]
     if db.book in PLUGINS:
-        db.auto = propose(MarketFeed(public_store(store), db.mode), db)
+        db.auto = propose(feed, db)
+    else:
+        prepare(feed, db)
     st.rerun()
 
 

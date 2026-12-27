@@ -50,7 +50,7 @@ def clear_mode() -> None:
 
 
 def theme() -> None:
-    st.set_page_config(page_title="Giá trị • Việt Nam", page_icon="◈", layout="wide")
+
     st.markdown(
         """<style>
     .block-container{max-width:1450px;padding-top:4.3rem;padding-bottom:4rem}

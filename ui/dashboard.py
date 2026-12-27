@@ -4,18 +4,20 @@ import streamlit as st
 import yaml
 
 from analyst import digest, encode, trace
+from auth import TITLE
 from cloud_session import keys_ui, private_store
 from contract import diagnostic
 from engines.v3_registry import PLUGINS
 from funnel import calculate
 from news import configured, ping, safe_review
 from normalizer import Block
-from sources import FROZEN, ONLINE
+from sources import FROZEN, ONLINE, now
 from ui.auto import reference
 from ui.common import clear_mode, label, msg, reset, ss, theme
 from ui.comparison import compare
 from ui.history import history, save_panel
 from ui.market import guard, load, reference_panel
+from ui.midcycle import show_cycle
 from ui.new_sectors import new_panel
 from ui.overview import crosscheck, overview
 from ui.review import review_panel
@@ -40,7 +42,7 @@ def render() -> None:
     store = private_store()
     with st.sidebar:
         st.markdown(
-            '<div class="brand"><span class="mark">◈</span> Giá trị <span style="color:#007660">Việt Nam</span></div>',
+            f'<div class="brand"><span class="mark">◈</span> {TITLE}</div>',
             unsafe_allow_html=True,
         )
         mode = st.selectbox("Nguồn dữ liệu", [FROZEN, ONLINE], key="source", on_change=clear_mode)
@@ -54,7 +56,7 @@ def render() -> None:
         demo = mode == FROZEN
         if demo:
             st.caption(
-                "Mẫu V2.1 ngày 22/12 và 11 mã bổ sung ngày 26/12/2026. Chọn Trực tuyến để dùng dữ liệu mới."
+                "Dữ liệu mẫu đóng băng theo ngày ghi trên thẻ. Chọn Trực tuyến để dùng dữ liệu mới."
             )
         else:
             st.caption("Giá phiên đã kết thúc • Giờ Việt Nam")
@@ -86,7 +88,8 @@ def render() -> None:
         st.caption(
             "Chỉ gửi chỉ số và tin cho AI khi bấm yêu cầu phản biện. Xuất lịch sử trước khi đóng phiên Cloud."
         )
-    if get or force or ss.pop("load_now", False):
+    expired = not demo and "data" in ss and ss.data.cafe.observed != now().date()
+    if expired or get or force or ss.pop("load_now", False):
         ss.page = "Định giá"
         ss.pop("data", None)
         ss.pop("load_error", None)
@@ -142,7 +145,13 @@ def render() -> None:
     params, save_slot = assumptions(right, db)
     try:
         with left:
-            normalized = reference(db, params)
+            if db.book == "FCFF" and db.basis == "TTM":
+                normalized = show_cycle(db, params["g"], params["WACC"], params["g dài hạn"], 20)
+                if normalized:
+                    with st.expander("Đối chiếu mô hình tái đầu tư V2.1", expanded=True):
+                        reference(db, params)
+            else:
+                normalized = reference(db, params)
         q = calculate(db, params)
     except Exception as e:
         left.error("Tạm khóa định giá · " + msg(e))

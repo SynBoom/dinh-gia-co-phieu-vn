@@ -13,7 +13,7 @@ from zipfile import ZipFile
 from cafef_v3 import BASE, ENDPOINTS, Overview, read
 from normalizer import Block, check
 from sources import VND, Feed, now, sector
-from v3_data import ROUTES, replay
+from v3_data import ROUTES, SAMPLE_DAY, replay
 
 FLOORS = ("HOSE", "HNX", "UPCOM")
 NEW = set("SSI BVH GMD REE CTD FPT PVS SHS IDC ACV VEA".split())
@@ -61,7 +61,12 @@ def overview_data(feed: Feed, s: str) -> Overview:
         key = "cafef3|" + url
         with LOCKS[hash(key) % len(LOCKS)]:
             cached = feed.store.get(key)
-            if cached and not feed.force and time.time() - cached[1] < 300:
+            if (
+                part != "ChiSoTaiChinh"
+                and cached
+                and not feed.force
+                and time.time() - cached[1] < 300
+            ):
                 return cached[0]
             body = feed.loader(url)
             check(json.loads(body).get("Success") is True, "CafeF")
@@ -75,7 +80,7 @@ def overview_data(feed: Feed, s: str) -> Overview:
                 if (url := f"{BASE}{k}.ashx?Symbol={s.lower()}")
             }
             return read(s, now().date(), lambda link: futures[link].result())
-    return read(s, date(2026, 12, 26), get)
+    return read(s, SAMPLE_DAY, get)
 
 
 LOCKS = [Lock() for _ in range(64)]

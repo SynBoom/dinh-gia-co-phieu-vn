@@ -29,7 +29,7 @@ CAFE = "https://cafef.vn/du-lieu/Ajax/"
 VC = "https://trading.vietcap.com.vn/api/iq-insight-service/v1/company/"
 PLAY = yaml.safe_load((ROOT / "sector_playbooks.yaml").read_text("utf8"))
 CONFIG = yaml.safe_load((ROOT / "config.yaml").read_text("utf8"))
-FROZEN = "Windows · 22/12/2026"
+FROZEN = f"Windows · {D:%d/%m/%Y}"
 ONLINE = "Trực tuyến"
 SECTIONS = {"IS": "INCOME_STATEMENT", "BS": "BALANCE_SHEET", "CF": "CASH_FLOW"}
 
@@ -148,7 +148,10 @@ class Feed:
             return self.memo[key]
         tag = self.mode + "|" + key
         row = self.store.get(tag)
-        if not row or (not self.demo and (self.force or time.time() - row[1] > ttl)):
+        if not row or (
+            not self.demo
+            and (self.force or key.endswith((":shares", ":vs")) or time.time() - row[1] > ttl)
+        ):
             try:
                 if self.demo:
                     check(sample is not None, "Mã ngoài bộ Windows")
@@ -169,7 +172,7 @@ class Feed:
                 ):
                     self.restricted[key.split(":")[0]] = status or 0
                     raise Block(f"Vietcap HTTP {status}") from None
-                if not row or ":vnd:" in key:
+                if not row or ":vnd:" in key or key.endswith((":shares", ":vs")):
                     raise Block(f"{key} · {str(e)[:140]}") from None
                 self.stale.append(key)
         self.meta[key] = {
@@ -457,6 +460,8 @@ class Feed:
                 x["yearReport"]
                 for x in files[s + "_" + k + ".json"]["data"]["years"]
                 if x.get("lengthReport") == 5
+                and x.get("ticker") == s
+                and (not x.get("updateDate") or x["updateDate"][:10] <= str(day))
                 and (x.get("publicDate") or x.get("availableFor"))
                 and (x.get("publicDate") or x["availableFor"])[:10] <= str(day)
                 and x["yearReport"] < day.year
@@ -469,8 +474,9 @@ class Feed:
 
         db.latest_quarter = None
         try:
-            candidates = []
+            candidates: set[tuple[int, int]] | None = None
             for section in sections:
+                available = set()
                 rows = files[s + "_" + section + ".json"]["data"].get("quarters") or []
                 for r in rows:
                     y, q = r["yearReport"], r["lengthReport"]
@@ -482,9 +488,15 @@ class Feed:
                     ):
                         raise ValueError("QUARTER")
                     stamp = r.get("publicDate") or r.get("availableFor")
-                    if stamp and date.fromisoformat(stamp[:10]) <= day:
-                        candidates.append((y, q))
-            db.latest_quarter = max(candidates, default=None)
+                    end = date(y, q * 3, 30 if q in (2, 3) else 31)
+                    if (
+                        stamp
+                        and end <= date.fromisoformat(stamp[:10]) <= day
+                        and (not r.get("updateDate") or r["updateDate"][:10] <= str(day))
+                    ):
+                        available.add((y, q))
+                candidates = available if candidates is None else candidates & available
+            db.latest_quarter = max(candidates or set(), default=None)
         except (KeyError, TypeError, ValueError, AttributeError):
             db.latest_quarter = None
         return db

@@ -7,7 +7,7 @@ import streamlit as st
 from analyst import digest, encode
 from engines.bank_ri import bank
 from engines.realestate_rnav import property_value
-from engines.v2_common import VCB_REVISED, Confirmation, Snapshot
+from engines.v2_common import DISCLOSURE, VCB_REVISED, Confirmation, Snapshot
 from funnel import liquidity
 from normalizer import Block
 from sources import FROZEN
@@ -19,6 +19,7 @@ from ui.history import save_panel
 from ui.overview import closing, heading
 from ui.review import review_panel
 from ui.scenarios import price_panel
+from ui.share_picker import picker
 from v2_critic import TOPICS
 from v2_data import flags, latest_view, snapshot
 
@@ -43,6 +44,12 @@ def confirm(store: Store, mode: str, v: Snapshot, guide: dict[str, str]) -> Conf
     status = st.empty()
     status.error(
         f"Khóa giá trị mỗi cổ phiếu · VNDIRECT {fmt(v.shares.vndirect)} và Vietstock {fmt(v.shares.vietstock)} lệch trên 0,1%."
+    )
+    picker(
+        v.symbol,
+        ss.get("exchange", "HOSE"),
+        {origin: int(v.shares.vndirect), "Vietstock": int(v.shares.vietstock)},
+        f"sector_shares_{v.symbol}",
     )
     number = st.number_input(
         guide["label"],
@@ -145,7 +152,7 @@ def sector_panel(
         st.error("Chưa xác nhận được thanh khoản 20 phiên.")
     if v.annual.version == VCB_REVISED:
         st.info(
-            "VCB · Dùng số năm 2025 đã trình bày lại theo Kiểm toán Nhà nước, công bố ngày 30/10/2026."
+            f"VCB · Dùng số năm {db.fy} đã trình bày lại theo Kiểm toán Nhà nước, công bố ngày {DISCLOSURE:%d/%m/%Y}."
         )
     if not use and db.asof > date(db.fy + 1, 6, 30):
         st.warning("Độ trễ BCTC > 6 tháng so với ngày giá")

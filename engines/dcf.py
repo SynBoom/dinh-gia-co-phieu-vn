@@ -24,7 +24,6 @@ def validate(cases: Sequence[Case]) -> None:
 
 
 RED = "🔴 Độ trễ BCTC > 6 tháng so với ngày giá"
-FY_END = date(2025, 12, 31)
 
 
 def stale(end: date, price_date: date) -> bool:
@@ -135,7 +134,7 @@ def discounted_value(
     method = sector.code
     check(method in PARAMS and getattr(db, "symbol", s) == s, "SKIP")
     asof = getattr(db, "asof", D)
-    end = getattr(db, "period_end", date(getattr(db, "fy", 2025), 12, 31))
+    end = getattr(db, "period_end", date(getattr(db, "fy", asof.year - 1), 12, 31))
     basis = getattr(db, "basis", "FY")
     period = getattr(db, "period_label", f"FY{end.year}")
     validate(cases)

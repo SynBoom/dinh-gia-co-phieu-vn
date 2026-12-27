@@ -1,0 +1,14 @@
+name: Kiểm tra Streamlit mỗi 12 giờ
+"on":
+  schedule:
+    - cron: "17 */12 * * *"
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: GET ứng dụng định giá
+        run: |
+          curl --cookie '' --proto '=https' --proto-redir '=https' --location --fail --show-error --silent --max-time 45 --retry 2 --output /dev/null --write-out 'HTTP %{http_code}\n' https://dinh-gia-co-phieu-vn.streamlit.app/
