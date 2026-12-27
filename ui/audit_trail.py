@@ -108,6 +108,11 @@ def steps(row: dict[str, Any]) -> list[str]:
             lines.append(
                 f"{fmt(m['parent'])} × {m['PB']:.5f} + điều chỉnh {fmt(m.get('SOTP_delta', 0))} = {fmt(equity)}"
             )
+            if method == "SOTP" and row.get("shares"):
+                shares = row["shares"]
+                lines.append(
+                    f"Giá nền {row['values']['PB'] / shares:,.2f} đ/cp + SOTP ({m['SOTP_delta'] / shares:+,.2f} đ/cp) = {equity / shares:,.2f} đ/cp"
+                )
             if "RI" in row["values"]:
                 lines.append("RI đối chiếu " + fmt(row["values"]["RI"]))
     else:

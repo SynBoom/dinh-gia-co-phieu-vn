@@ -165,7 +165,7 @@ v3_data.Reports.scope_break lấy quý IV bằng FY trước trừ ba quý đầ
 
 ### 5. Sàn tham chiếu tập đoàn
 
-Truy vấn VNDIRECT v4/ratios với ratioCode PRICE_TO_BOOK, sắp ngày giảm dần, 2.000 bản ghi, cache một ngày. Chỉ nhận đúng mã, ngày duy nhất không sau ngày định giá, P/B dương. Mỗi năm từ FY−4 đến FY phải có ít nhất 150 phiên thuộc tối thiểu 10 tháng. Lấy trung vị mỗi năm rồi trung vị 5 mức để các năm có trọng số như nhau. Với SOTP bằng 0, nhân vốn mẹ với mức lớn hơn giữa P/B theo ROE và sàn. Thiếu lịch sử thì giữ công thức ROE và cảnh báo. SOTP khác 0 chỉ cộng chênh lệch ròng vào giá trị theo ROE. Không cộng thêm vốn hóa công ty con hoặc trừ thêm 20%. Sàn phản ánh định giá thị trường lịch sử, có thể duy trì mức đắt quá cao. Xem giá trước sàn khi ra quyết định.
+Truy vấn VNDIRECT v4/ratios với ratioCode PRICE_TO_BOOK, sắp ngày giảm dần, 2.000 bản ghi, cache một ngày. Chỉ nhận đúng mã, ngày duy nhất không sau ngày định giá, P/B dương. Mỗi năm từ FY−4 đến FY phải có ít nhất 150 phiên thuộc tối thiểu 10 tháng. Lấy trung vị mỗi năm rồi trung vị 5 mức để các năm có trọng số như nhau. Luôn nhân vốn mẹ với mức lớn hơn giữa P/B theo ROE và sàn trước khi cộng SOTP. Thiếu lịch sử thì giữ công thức ROE và cảnh báo. Giá mỗi cổ phiếu = (giá trị nền + chênh lệch SOTP theo tỷ đồng × 10⁹) / số cổ phiếu. Chênh lệch âm hay dương đều giữ nguyên sàn P/B của giá nền. Chỉ nhập phần chưa phản ánh trong giá nền vì P/B lịch sử có thể đã phản ánh một phần giá trị công ty con. Kiểm tra VIC với 7.762.186.429 cổ phiếu, nhập 501,65 tỷ phải tăng khoảng 64,63 đ/cp. Không cộng thêm vốn hóa công ty con hoặc trừ thêm 20%. Sàn phản ánh định giá thị trường lịch sử, có thể duy trì mức đắt quá cao. Xem giá trước sàn khi ra quyết định.
 
 ### 6. Kiểm chứng và ghi nhớ thiết bị
 

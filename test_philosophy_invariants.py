@@ -451,11 +451,47 @@ def test_holding_floor() -> None:
     plan = replace(c.plan, ke=0.1406, pb_history=(1.5, 2.0, 2.6, 3.0, 5.0))
     result = holding(replace(c, plan=plan))
     assert result.metrics["PB_ROE"] < 0.3 and result.metrics["PB"] == 2.6
-    for delta in [-10, 10]:
+    for delta in [-10, 10, 501.65, 200000]:
         manual = holding(replace(c, plan=replace(plan, sotp_billion=delta)))
-        assert manual.values["SOTP"] == pytest.approx(
-            c.parent() * result.metrics["PB_ROE"] + delta * 1e9
-        )
+        assert manual.values["PB"] == result.values["PB"]
+        assert manual.metrics["PB_5Y"] == result.metrics["PB_5Y"]
+        assert manual.values["SOTP"] == result.values["SOTP"] + delta * 1e9
+
+
+@pytest.mark.parametrize("delta", [0.01, 501.65, 200000.0])
+@pytest.mark.parametrize(
+    "history",
+    [
+        (),
+        (0.05, 0.06, 0.07, 0.08, 0.09),
+        (
+            4.29091001949658,
+            2.6067656958488863,
+            1.8030419831194087,
+            1.2548643992607822,
+            2.5971863839549814,
+        ),
+    ],
+)
+def test_sotp_increases_per_share(delta: float, history: tuple[float, ...]) -> None:
+    from engines.holding import holding
+    from test_formal import coverage_case
+
+    c = coverage_case("VIC")
+    plan = replace(c.plan, ke=0.1406, terminal=0.0275, pb_history=history)
+    before = holding(replace(c, plan=plan))
+    after = holding(replace(c, plan=replace(plan, sotp_billion=delta)))
+    assert before.per_share and after.per_share and c.decision.shares
+    baseline = before.per_share["SOTP"]
+    adjusted = after.per_share["SOTP"]
+    assert adjusted > baseline
+    assert adjusted - baseline == pytest.approx(delta * 1e9 / c.decision.shares, abs=1e-9)
+    if history and min(history) > 1:
+        assert round(baseline) == 64628
+        if delta == 501.65:
+            assert round(adjusted) == 64692
+        if delta == 200000:
+            assert round(adjusted) == 90394
 
 
 def test_scope_change() -> None:

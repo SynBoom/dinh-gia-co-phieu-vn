@@ -134,7 +134,13 @@ def test_all_engines(rate: int, term: int, growth: int, adjust: int, cash: int) 
     p = property_value(V2("NLG"), k, t, adjust, target_roe=0.15)
     assert p.equity == p.base + adjust * 1e9
     plan = Plan(k, t, k, g, 0.2, float(cash), sotp_billion=adjust)
-    h = evaluate(replace(coverage_case("VIC"), plan=plan))
+    floor_plan = replace(plan, pb_history=(1.3, 1.8, 2.6, 3.9, 5.1))
+    h = evaluate(replace(coverage_case("VIC"), plan=floor_plan))
+    base = evaluate(replace(coverage_case("VIC"), plan=replace(floor_plan, sotp_billion=0)))
+    assert h.values["PB"] == base.values["SOTP"]
+    assert h.metrics["PB"] >= 2.6
+    if adjust > 0:
+        assert h.values["SOTP"] > base.values["SOTP"]
     assert h.values["SOTP"] == h.values["PB"] + adjust * 1e9
     assert h.metrics["parent"] == coverage_case("VIC").parent()
     for s in ("SSI", "BVH", "REE", "FPT", "CTD"):

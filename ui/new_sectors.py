@@ -89,12 +89,27 @@ def controls(db: Any) -> dict[str, float]:
         from sources import PLAY
 
         guide = PLAY["HOLDING"]["guide"]
+        st.error(
+            "**Cảnh báo Tập đoàn Đa ngành:** Khi SOTP = 0, giá trị Cơ sở dựa trên vốn chủ sổ sách thuộc cổ đông mẹ và P/B có áp sàn lịch sử nếu đủ dữ liệu. "
+            "Hệ thống CHƯA định giá riêng phần chênh lệch theo thị trường của các công ty con/liên kết niêm yết. "
+            "Chỉ nhập thêm phần chênh lệch chưa phản ánh trong giá nền để tránh tính trùng."
+        )
         values[guide["label"]] = st.number_input(
             guide["label"], value=0.0, key="sector_sotp_" + db.symbol
         )
-        st.caption(guide["help"])
         st.caption(
-            "Chỉ nhập phần ròng sau thuế thuộc cổ đông mẹ. Có thể âm. Khi để 0, dùng sàn P/B lịch sử nếu đủ 5 năm. Nhập khác 0 sẽ tắt sàn và cộng chênh lệch vào giá trị theo ROE."
+            "**1. Tìm số liệu** · Xem mục “Định giá từng phần (SOTP)” trong báo cáo của SSI, VNDIRECT, Vietcap hoặc HSC. "
+            "Hoặc xem thuyết minh đầu tư vào công ty con/liên kết trên BCTC hợp nhất, đối chiếu BCTC riêng để lấy giá trị ghi sổ khoản đầu tư nếu cần. "
+            "Chênh lệch = số CP sở hữu × thị giá hiện tại − giá trị ghi sổ tương ứng. Nếu chiết khấu 20% trên phần chênh lệch, nhân phần này với 0,8 một lần."
+        )
+        st.caption(
+            "**2. Nhập theo TỶ ĐỒNG** · Mặc định 0. Chia số đồng cho 1 tỷ. Chỉ nhập phần ròng sau thuế thuộc cổ đông mẹ, có thể âm. "
+            "Không nhập toàn bộ vốn hóa hoặc giá mục tiêu. Sàn P/B vẫn giữ nguyên khi nhập."
+        )
+        st.caption(
+            "**3. Ví dụ VIC** · Với khoảng 7,76 tỷ CP và giá nền 64.628 đ/cp, giả sử chênh lệch ròng của các khoản đầu tư như VHM, VRE, VPL là +200.000 tỷ đồng. "
+            "Nhập `200000` sẽ cộng khoảng 25.766 đ/cp, lên khoảng 90.394 đ/cp. Để bằng thị giá minh họa 236.800 đ/cp cần khoảng 1.336.000 tỷ đồng chênh lệch. "
+            "Đây là phép tính ngược, không phải số liệu sở hữu hay giá mục tiêu."
         )
     st.button("Dùng lại số đề xuất", on_click=restore, args=(scope, reset), width="stretch")
     return values

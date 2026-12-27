@@ -33,7 +33,9 @@ def resolve(db,store):
         db.cafe=replace(db.cafe,shares=123456789)
         db.profiles={"Vietcap":("MBB",db.asof,234567891),"Simplize":("MBB",db.asof,345678912)}
     original(db,store)
-with patch('ui.market.MarketFeed',Replay),patch('ui.market.resolve',resolve),patch('market_v3.now',clock),patch('ui.dashboard.now',clock):
+def multiples(feed,db):
+    return dict(zip(range(db.fy-4,db.fy+1),[4.29091,2.606766,1.803042,1.254864,2.5971863839549814],strict=True))
+with patch('sector_rates.historical_pb',multiples),patch('ui.market.MarketFeed',Replay),patch('ui.market.resolve',resolve),patch('market_v3.now',clock),patch('ui.dashboard.now',clock):
     runpy.run_path('app.py',run_name='__main__')
 """
 
@@ -104,9 +106,29 @@ def test_six_in_browser(tmp_path: Path) -> None:
                     if s in ("MSN", "VIC"):
                         expect(page.locator(".st-key-comparison_TTM")).to_contain_text("SOTP")
                         box = page.locator(f".st-key-sector_sotp_{s} input")
-                        box.fill("100")
+                        expect(
+                            page.get_by_text("Cảnh báo Tập đoàn Đa ngành", exact=False)
+                        ).to_be_visible()
+                        expect(page.get_by_text("Nhập theo TỶ ĐỒNG", exact=False)).to_be_visible()
+                        expect(page.get_by_text("Ví dụ VIC", exact=False)).to_be_visible()
+                        card = page.locator(".st-key-comparison_TTM")
+                        if s == "VIC":
+                            expect(card.filter(has_text="64.628 đ")).to_have_count(1, timeout=15000)
+                            expect(card).to_have_count(1)
+                        box.fill("501.65")
                         box.press("Enter")
-                        expect(box).to_have_value("100.00")
+                        expect(box).to_have_value("501.65")
+                        if s == "VIC":
+                            expect(card.filter(has_text="64.692 đ")).to_have_count(1, timeout=15000)
+                            expect(card).to_have_count(1)
+                            box.fill("200000")
+                            box.press("Enter")
+                            expect(card.filter(has_text="90.394 đ")).to_have_count(1, timeout=15000)
+                            expect(card).to_have_count(1)
+                            box.fill("0")
+                            box.press("Enter")
+                            expect(card.filter(has_text="64.628 đ")).to_have_count(1, timeout=15000)
+                            expect(card).to_have_count(1)
                     if s == "VJC":
                         expect(page.locator(".st-key-comparison_TTM")).to_contain_text(
                             "FCFF chuẩn hóa"

@@ -28,7 +28,7 @@ def holding(c: Case) -> Result:
     delta = num(c.plan.sotp_billion, "SOTP") * 1e9
     original = pb
     history = c.plan.pb_history
-    if not delta and history:
+    if history:
         check(len(history) == 5 and all(num(v, "PB") > 0 for v in history), "PB_HISTORY")
         pb = max(pb, median(history))
     short, long = c.bs("bsa56"), c.bs("bsa71")
@@ -44,17 +44,15 @@ def holding(c: Case) -> Result:
     )
     flags = {"NCI_RISK", "DEBT_RISK"}
     metrics["PB_ROE"] = original
-    if not delta:
-        if history:
-            metrics["PB_5Y"] = median(history)
-            metrics["before_floor"] = book * original
-            flags.add(
-                f"Sàn tham chiếu P/B 5 năm {median(history):.3f} lần · P/B theo ROE {original:.3f} lần. Giá lịch sử có thể phản ánh kỳ vọng quá cao. Không phải định giá riêng công ty con."
-            )
-        else:
-            flags.add(
-                "Thiếu 5 năm P/B hợp lệ. Chỉ dùng P/B theo ROE, chưa định giá riêng công ty con."
-            )
+    if history:
+        metrics["PB_5Y"] = median(history)
+        metrics["before_floor"] = book * original
+        flags.add(
+            f"Sàn tham chiếu P/B 5 năm {median(history):.3f} lần · P/B theo ROE {original:.3f} lần. Giá lịch sử có thể phản ánh kỳ vọng quá cao. Không phải định giá riêng công ty con."
+        )
+    else:
+        flags.add("Thiếu 5 năm P/B hợp lệ. Chỉ dùng P/B theo ROE, chưa định giá riêng công ty con.")
     if growth != c.plan.terminal:
         flags.add("Tăng trưởng dài hạn giới hạn ở 50% ROE 5 năm")
-    return c.finish("SOTP", {"PB": book * pb, "SOTP": book * pb + delta}, metrics, flags)
+    base_value = book * pb
+    return c.finish("SOTP", {"PB": base_value, "SOTP": base_value + delta}, metrics, flags)
