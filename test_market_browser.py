@@ -97,6 +97,10 @@ def test_six_in_browser(tmp_path: Path) -> None:
                         1, timeout=15000
                     )
                     expect(page.get_by_text("/5 nguồn có số", exact=False)).to_be_visible()
+                    if s == "MSN":
+                        expect(
+                            page.get_by_text("74,576,470 CP ưu đãi", exact=False)
+                        ).to_be_visible()
                     if s in ("MSN", "VIC"):
                         expect(page.locator(".st-key-comparison_TTM")).to_contain_text("SOTP")
                         box = page.locator(f".st-key-sector_sotp_{s} input")

@@ -52,11 +52,11 @@ def resolve(db: Any, store: Store) -> None:
         values = {k: v[2] for k, v in votes.items()}
         if db.cafe.shares:
             values["CafeF"] = db.cafe.shares
-        decision, db.issue_notice = consensus(
-            s, observed, values, db.cafe.reference.get("issues90", [])
-        )
+        decision, db.issue_notice = consensus(s, d, values, db.cafe.reference.get("issues90", []))
     else:
         decision = decide(s, observed, votes, db.cafe)
+    if hasattr(db, "field_sources"):
+        db.field_sources["shares"] = " + ".join(decision.sources) or "Chờ xác nhận"
     db.decision = replace(decision, day=d)
     db.evidence = pack(
         dict(
@@ -110,7 +110,23 @@ def load(store: Store, mode: str, force: bool, s: str) -> Any:
         market(db, s)
     db.cafe = overview_data(feed, s)
     if not feed.demo:
-        db.profiles = profiles(s, db.cafe.observed, feed.loader)
+        if hasattr(db, "profile_votes"):
+            db.profiles = {k: (s, db.cafe.observed, v) for k, v in db.profile_votes.items()}
+            for k in ("RoomConLai", "KhoiLuongNNMua", "KhoiLuongNNBan", "latest"):
+                current = db.cafe.reference.get(k)
+                if (
+                    k == "latest"
+                    and current
+                    and ("latest" not in db.info or current["day"] > db.info["latest"]["day"])
+                ):
+                    db.field_sources[k] = "CafeF"
+                elif k in db.info and (k == "latest" or db.info.get("session") == db.asof):
+                    db.cafe.reference[k] = db.info[k]
+                elif db.cafe.reference.get(k) is not None:
+                    db.field_sources[k] = "CafeF"
+            db.field_sources["BCTC"] = db.provider
+        else:
+            db.profiles = profiles(s, db.cafe.observed, feed.loader)
     if not feed.demo or s in NEW:
         resolve(db, store)
     if db.book in PLUGINS:
@@ -253,7 +269,14 @@ def reference_panel(db: Any) -> None:
     o = db.cafe
     data = o.reference
     with st.container(border=True):
-        st.subheader("Thông tin tham khảo · CafeF")
+        st.subheader(
+            "Thông tin tham khảo · CafeF và các nguồn đối chiếu"
+            if hasattr(db, "field_sources")
+            else "Thông tin tham khảo · CafeF"
+        )
+        if hasattr(db, "field_sources"):
+            with st.expander("Nguồn từng trường"):
+                st.json(db.field_sources)
         stamp = str(data.get("header_time", ""))[:10]
         st.caption(
             f"Lấy dữ liệu {o.observed:%d/%m/%Y} · Mốc bảng giá {stamp or 'chưa có'} · Nguồn khối ngoại không ghi riêng giờ chốt phiên."
@@ -266,7 +289,10 @@ def reference_panel(db: Any) -> None:
         event = data.get("latest")
         st.markdown("**Cổ tức và tăng vốn gần nhất**")
         if event:
-            st.text(f"Ngày ghi nhận trên CafeF {event['day']} · " + " · ".join(event["text"]))
+            st.text(
+                f"Ngày ghi nhận trên {getattr(db, 'field_sources', {}).get('latest', 'CafeF')} {event['day']} · "
+                + " · ".join(event["text"])
+            )
             st.caption(
                 "Kiểm tra ngày chốt quyền và ngày thanh toán trong thông báo của doanh nghiệp."
             )

@@ -17,6 +17,7 @@ from urllib.request import Request, urlopen
 import yaml
 
 from cafef_reports import endpoint, tables
+from company_profile import collect, quotes
 from engines.registry import ENGINES, SUPPORTED
 from normalizer import ROOT, Block, D, Frozen, check, digest, report
 from sector_policy import reserved
@@ -70,7 +71,7 @@ def fetch(url: str) -> bytes:
                 check(0 < len(data) <= 24_000_000, "Phản hồi vượt giới hạn")
                 return data
         except HTTPError as exc:
-            if exc.code in (403, 429):
+            if exc.code in (403, 429, 503):
                 raise Block("Nguồn giới hạn truy cập HTTP " + str(exc.code)) from None
             if exc.code not in (502, 503, 504) or i:
                 raise
@@ -169,10 +170,10 @@ class Feed:
                 status = (
                     e.code
                     if isinstance(e, HTTPError)
-                    else next((v for v in (403, 429) if f"HTTP {v}" in str(e)), None)
+                    else next((v for v in (403, 429, 503) if f"HTTP {v}" in str(e)), None)
                 )
                 if url.startswith(VC) and (
-                    status in (403, 429) or not row or isinstance(e, (TimeoutError, HTTPError))
+                    status in (403, 429, 503) or not row or isinstance(e, (TimeoutError, HTTPError))
                 ):
                     self.restricted[key.split(":")[0]] = status or 0
                     raise Block(f"Vietcap HTTP {status}") from None
@@ -336,6 +337,14 @@ class Feed:
             )
             try:
                 data = self.vnd_data(s, book, day)
+                if book:
+                    self.assemble(
+                        s,
+                        book,
+                        day,
+                        tuple(SECTIONS),
+                        {s + "_" + k + ".json": data[k] for k in SECTIONS},
+                    )
             except failures as err:
                 reason = str(err)[:140]
                 provider = "CafeF"
@@ -451,10 +460,27 @@ class Feed:
         )
         self.books[s] = book
         self.report_days[s] = day
-        sections = ("IS", "BS") if book == "BANK" else tuple(SECTIONS)
-        files = {s + "_" + k + ".json": self.source(s, k) for k in sections}
+        sections = (
+            ("IS", "BS")
+            if book == "BANK" and (self.demo or not hasattr(self, "route"))
+            else tuple(SECTIONS)
+        )
+        try:
+            files = {s + "_" + k + ".json": self.source(s, k) for k in sections}
+            if s not in self.backup:
+                return self.assemble(s, book, day, sections, files)
+        except (ValueError, TypeError, KeyError, AttributeError, OSError):
+            if self.demo or s in self.restricted:
+                raise
+            self.restricted[s] = 0
+            self.alternative(s, "IS")
         if s in self.backup:
             files = {s + "_" + k + ".json": self.backup[s][k] for k in sections}
+        return self.assemble(s, book, day, sections, files)
+
+    def assemble(
+        self, s: str, book: str, day: date, sections: tuple[str, ...], files: dict[str, Any]
+    ) -> SimpleNamespace:
         db = SimpleNamespace(symbol=s, asof=day, book=book, files=files)
         db.provider = self.meta.get(s + ":provider", {}).get("name", "Vietcap")
         common = None
@@ -506,29 +532,34 @@ class Feed:
 
     def detail(self, s: str) -> SimpleNamespace:
         catalog = self.catalog()
-        check(s in catalog, "Không tìm thấy cổ phiếu đang giao dịch trên HOSE, HNX hoặc UPCOM")
-        info = catalog[s]
+        combined = None
+        if not self.demo and hasattr(self, "route"):
+            self.floor = catalog.get(s, {}).get("floor", "HOSE")
+            combined = collect(self, s, catalog.get(s, {}))
+            info = combined["info"]
+            info["book"] = self.route(s, info["icb"])
+            price, cafe, days = quotes(combined, s, self.limit)
+        else:
+            check(s in catalog, "Không tìm thấy cổ phiếu đang giao dịch trên HOSE, HNX hoặc UPCOM")
+            info = catalog[s]
+            self.floor = info.get("floor", "HOSE")
+            price = self.source(s, "price")
+            cafe = self.source(s, "cafe")
+            days = sorted(
+                [
+                    r["date"]
+                    for r in price["data"]
+                    if r["date"] <= str(self.limit)
+                    and r["floor"] == self.floor
+                    and r["nmVolume"] > 0
+                    and r["code"] == s
+                    and r["type"] == "STOCK"
+                ],
+                reverse=True,
+            )
         exchange = info.get("floor", "HOSE")
         self.floor = exchange
         check(info["book"] != "SKIP", "SKIP · " + info["industry"] + " ngoài phạm vi")
-        if not self.demo:
-            with ThreadPoolExecutor(max_workers=3) as pool:
-                list(pool.map(lambda key: self.source(s, key), ("price", "cafe")))
-
-        price = self.source(s, "price")
-        cafe = self.source(s, "cafe")
-        days = sorted(
-            [
-                r["date"]
-                for r in price["data"]
-                if r["date"] <= str(self.limit)
-                and r["floor"] == exchange
-                and r["nmVolume"] > 0
-                and r["code"] == s
-                and r["type"] == "STOCK"
-            ],
-            reverse=True,
-        )
         check(days and len(set(days)) == len(days), "Thiếu phiên hoặc trùng giá")
         day = datetime.fromisoformat(days[0]).date()
         check((self.limit - day).days <= 6, "Giá đã cũ, ngừng định giá")
@@ -538,7 +569,7 @@ class Feed:
             if r["Symbol"] == s and r.get("KhoiLuongKhopLenh", 1) > 0
         ]
         check(
-            max((d for d in other if d <= self.limit), default=None) == day,
+            combined is not None or max((d for d in other if d <= self.limit), default=None) == day,
             "Lệch phiên giữa CafeF và VNDIRECT",
         )
         db = self.reports(s, info["book"], day)
@@ -547,9 +578,17 @@ class Feed:
             for r in price["data"]
             if str(day) < r["date"] <= str(self.limit) and r["floor"] == exchange and r["code"] == s
         ]
+        if combined is not None:
+            db.profile_votes = combined["votes"]
+            db.field_sources = combined["origins"]
+            self.meta[s + ":fields"] = db.field_sources
         for part, ext in (("shares", "json"), ("vs", "html")):
             try:
-                db.files[f"{s}_{part}.{ext}"] = self.source(s, part)
+                db.files[f"{s}_{part}.{ext}"] = (
+                    (combined[part] or ({"data": []} if part == "shares" else ""))
+                    if combined is not None
+                    else self.source(s, part)
+                )
             except (KeyError, OSError, ValueError, TypeError):
                 db.files[f"{s}_{part}.{ext}"] = {"data": []} if part == "shares" else ""
         db.info = info
@@ -563,4 +602,12 @@ class Feed:
         db.mode = self.mode
         db.provenance = dict(self.meta)
         db.fallback = list(self.stale)
+        if combined is not None:
+            db.fallback = [
+                k
+                for k in self.stale
+                if k.startswith(s + ":")
+                and k not in (s + ":price", s + ":cafe", s + ":shares", s + ":vs")
+            ]
+            db.provenance[s + ":unused_stale"] = [k for k in self.stale if k not in db.fallback]
         return db

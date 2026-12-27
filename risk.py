@@ -1,6 +1,7 @@
 import json
 import statistics
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -62,9 +63,18 @@ def history(feed: Any, s: str, day: date) -> dict[str, Any]:
         "index",
         f"https://dchart-api.vndirect.com.vn/dchart/history?resolution=D&symbol=VNINDEX&from={a}&to={b}",
     )
-    prices = load(
-        s, f"https://api-finfo.vndirect.com.vn/v4/stock_prices?q=code:{s}&sort=date:desc&size=520"
-    )["data"]
+    try:
+        prices = (
+            load(
+                s,
+                f"https://api-finfo.vndirect.com.vn/v4/stock_prices?q=code:{s}&sort=date:desc&size=520",
+            )["data"]
+            or []
+        )
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        if feed.demo:
+            raise
+        prices = []
 
     def page(k: str) -> list[dict[str, Any]]:
         stop = end - timedelta(days={"a": 0, "b": 365, "c": 710}[k[0]])
@@ -85,19 +95,7 @@ def history(feed: Any, s: str, day: date) -> dict[str, Any]:
             market[d] = num(c, "VNINDEX")
     weeks = {d + timedelta(days=4 - d.weekday()): d for d in sorted(market) if d.weekday() < 5}
     check(end in weeks, "Chỉ số chưa cập nhật")
-    stock = {}
-    for r in prices:
-        d = date.fromisoformat(r["date"])
-        check(
-            r["code"] == s and r["floor"] == getattr(feed, "floor", "HOSE") and d not in stock,
-            "Sai chuỗi giá",
-        )
-        if (
-            r["low"] <= r["close"] <= r["high"]
-            and r["low"] > 0
-            and num(r["adClose"], "adClose") > 0
-        ):
-            stock[d] = r["adClose"]
+    stock = adjusted(feed, s, prices, start, end, load)
     valid = {
         w: d for w, d in weeks.items() if d in stock and market[d] > 0 and cf.get(d) == market[d]
     }
@@ -123,3 +121,75 @@ def history(feed: Any, s: str, day: date) -> dict[str, Any]:
         end=str(end),
         excluded=[str(d) for w, d in weeks.items() if w not in valid],
     )
+
+
+def adjusted(
+    feed: Any,
+    s: str,
+    prices: list[dict[str, Any]],
+    start: date,
+    end: date,
+    load: Callable[[str, str], Any],
+) -> dict[date, float]:
+    stock: dict[date, float] = {}
+    for r in prices:
+        try:
+            d = date.fromisoformat(r["date"])
+            if r["code"] != s or r["floor"] != getattr(feed, "floor", "HOSE"):
+                continue
+            if (
+                r["low"] <= r["close"] <= r["high"]
+                and r["low"] > 0
+                and num(r["adClose"], "adClose") > 0
+            ):
+                check(d not in stock, "Trùng ngày giá")
+                stock[d] = r["adClose"]
+        except (KeyError, TypeError, ValueError):
+            if feed.demo:
+                raise
+    if feed.demo:
+        return stock
+    trace = feed.meta.setdefault(s + ":fields", {})
+    trace["history"] = "VNDIRECT" if stock else "Thiếu lịch sử"
+    if (
+        len(stock) >= 470
+        and len(stock) == len(prices)
+        and min(stock) <= start + timedelta(days=7)
+        and max(stock) >= end
+    ):
+        return stock
+
+    def page(i: int) -> list[Any]:
+        try:
+            url = f"https://cafef.vn/du-lieu/Ajax/PageNew/DataHistory/PriceHistory.ashx?Symbol={s}&StartDate={start:%m/%d/%Y}&EndDate={end:%m/%d/%Y}&PageIndex={i}&PageSize=30"
+            return list(load("history" + str(i), url)["Data"]["Data"])
+        except (OSError, TypeError, ValueError, KeyError, AttributeError):
+            return []
+
+    backup: dict[date, float] = {}
+    first = page(1)
+    if not first:
+        return stock
+    with ThreadPoolExecutor(3) as pool:
+        for batch in [first, *pool.map(page, range(2, 19))]:
+            for row in batch:
+                try:
+                    d = datetime.strptime(row["Ngay"], "%d/%m/%Y").date()
+                    if (
+                        row["Symbol"] == s
+                        and start <= d <= end
+                        and 0 < row["GiaThapNhat"] <= row["GiaDongCua"] <= row["GiaCaoNhat"]
+                        and num(row["GiaDieuChinh"], "adjusted") > 0
+                    ):
+                        backup[d] = row["GiaDieuChinh"]
+                except (KeyError, ValueError, TypeError):
+                    continue
+    overlap = stock.keys() & backup.keys()
+    if stock and len(overlap) >= 5 and all(abs(stock[d] / backup[d] - 1) < 0.001 for d in overlap):
+        if backup.keys() - stock.keys():
+            trace["history"] = "VNDIRECT + CafeF"
+        return backup | stock
+    if len(backup) > len(stock):
+        trace["history"] = "CafeF"
+        return backup
+    return stock

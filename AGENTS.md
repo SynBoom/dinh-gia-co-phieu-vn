@@ -109,3 +109,10 @@ P2 V2 đã được duyệt. Mở giao diện và hợp đồng phản biện V2
 - Không đưa mật khẩu, hash mật khẩu hoặc token vào URL, lịch sử, log, mã nguồn. Đổi mật khẩu phải làm mất hiệu lực phiên và cookie cũ. Kiểm thử thiết bị mới, tải lại, đăng xuất, cookie giả, hết hạn và đổi khóa.
 - Khi thay đổi công thức phải cập nhật chứng minh SymPy, nêu giả thiết và kiểm tra triển khai bằng Hypothesis tối thiểu 500 tổ hợp cho từng nhánh. Kiểm tra cả miền bị cấm. RI và DDM chỉ đồng nhất với cùng ROE, tăng trưởng, Ke và diễn biến vốn sạch. DCF tăng theo g khi dòng cơ sở dương và các tham số khác cố định trong miền hợp lệ.
 - Chạy python quality.py trên mã nguồn và bản sạch. Kiểm tra Chromium với sáu mẫu coverage, biểu mẫu năm nguồn và cookie. Kiểm thử lấy mẫu không thay thế chứng minh đại số, không chứng minh chất lượng dữ liệu hay lợi nhuận tương lai.
+
+## Lấp chỗ trống theo từng trường
+
+- Hồ sơ trực tuyến của mọi ngành và sàn xét lần lượt Vietcap → VNDIRECT → Simplize → Vietstock → CafeF cho từng trường hợp lệ, đúng mã, đúng kỳ và đúng đơn vị. Bỏ qua rỗng, n/a, lỗi 403/503. Giữ số 0 hợp lệ của room và giao dịch ngoại. Lưu nguồn từng trường. Không dùng phân ngành khác thay ICB.
+- Giá cần hai nguồn cùng phiên, đóng cửa nằm trong khoảng thấp nhất đến cao nhất. Không bỏ qua mâu thuẫn. Chỉ ghép lịch sử giá điều chỉnh khi kiểm tra được cùng cơ sở. Không dùng giá tức thời thiếu ngày làm giá đóng cửa.
+- IS, BS, CF trực tuyến là một bộ cùng nhà cung cấp, có năm chung hợp lệ. Chuyển cả bộ từ Vietcap sang VNDIRECT rồi CafeF. Không trộn bảng hay điền chỉ tiêu lẻ giữa các nguồn.
+- Cổ phiếu vẫn phải có hai phiếu độc lập. Ưu tiên nhóm khớp tổng lưu hành được thuyết minh gồm phổ thông và ưu đãi khi công bố đã có hiệu lực. Không coi tài liệu là một phiếu, không chọn số lớn nhất theo cảm tính. Kiểm tra lại khi có phát hành hay chuyển đổi. Giữ nguyên mẫu Windows cũ.

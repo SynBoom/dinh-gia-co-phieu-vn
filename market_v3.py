@@ -11,7 +11,7 @@ from typing import Any
 from zipfile import ZipFile
 
 from cafef_v3 import BASE, ENDPOINTS, Overview, read
-from normalizer import Block, check
+from normalizer import check
 from sector_policy import specialized
 from sources import VND, Feed, now, sector
 from v3_data import ROUTES, SAMPLE_DAY, replay
@@ -91,6 +91,7 @@ LOCKS = [Lock() for _ in range(64)]
 
 class MarketFeed(Feed):
     floor = "HOSE"
+    route = staticmethod(classify)
 
     def get(self, key: str, url: str, ttl: int, sample: Any = None, archive: Any = None) -> bytes:
         with LOCKS[hash(key) % len(LOCKS)]:
@@ -98,13 +99,29 @@ class MarketFeed(Feed):
 
     def catalog(self) -> dict[str, Any]:
         def rows(name: str, url: str) -> list[dict[str, Any]]:
-            return list(
-                json.loads(self.get("v3_" + name, url, 86400, lambda: extra_data()[name]))["data"]
-            )
+            key = "v3_" + name
+            payload = json.loads(self.get(key, url, 86400, lambda: extra_data()[name]))
+            return [] if key in self.stale else list(payload["data"])
 
-        industry = rows("icb", VND + "industry_classification?size=1000")
+        try:
+            industry = rows("icb", VND + "industry_classification?size=1000")
+        except (ValueError, TypeError, KeyError, OSError):
+            industry = []
+        industry = [
+            i
+            for i in industry
+            if isinstance(i, dict)
+            and isinstance(i.get("codeList"), str)
+            and re.fullmatch(r"[0-9]{4}", str(i.get("industryCode", "")))
+            and "industryLevel" in i
+        ]
+        levels = {
+            (s.strip(), str(i["industryLevel"])): str(i["industryCode"])
+            for i in industry
+            for s in i["codeList"].split(",")
+        }
         codes = {
-            s.strip(): (i["industryCode"], i["vietnameseName"])
+            s.strip(): (str(i["industryCode"]), i.get("vietnameseName") or "Chưa phân ngành")
             for i in industry
             if str(i["industryLevel"]) == "4"
             for s in (i.get("codeList") or "").split(",")
@@ -115,22 +132,27 @@ class MarketFeed(Feed):
                 listed = rows(
                     floor, VND + f"stocks?q=floor:{floor}~type:STOCK~status:listed&size=1500"
                 )
-            except Block:
+            except (OSError, ValueError, TypeError, KeyError):
                 self.stale.append(floor)
                 continue
             for row in listed:
+                if not isinstance(row, dict) or not isinstance(row.get("code"), str):
+                    continue
                 s = row["code"]
                 if (
-                    row["floor"] != floor
-                    or row["type"] != "STOCK"
-                    or row["status"] != "listed"
+                    row.get("floor") != floor
+                    or row.get("type") != "STOCK"
+                    or row.get("status") != "listed"
                     or not re.fullmatch("[A-Z0-9]{3}", s)
                 ):
                     continue
                 icb, title = codes.get(s, ("", "Chưa phân ngành"))
                 check(s not in result, "Trùng mã giữa các sàn, cần cập nhật danh mục")
                 result[s] = dict(
-                    name=row["companyName"],
+                    name=row.get("companyName") or s,
+                    icb2=levels.get((s, "2")),
+                    icb3=levels.get((s, "3")),
+                    icb4=icb,
                     icb=icb,
                     industry=title,
                     book=classify(s, icb),

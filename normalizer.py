@@ -132,6 +132,43 @@ def raw(db: Any, s: str, day: str) -> int:
     )
     a = db.files[s + ("_ex.json" if ex else "_price.json")]["data"]
     b = db.files[s + ("_exc.json" if ex else "_cafe.json")]["Data"]["Data"]
+    if hasattr(db, "field_sources") and not ex:
+        vnd = [
+            r for r in a if r["date"] == day and r["code"] == s and r["floor"] == db.info["floor"]
+        ]
+        cafe = [r for r in b if r["Ngay"] == t.strftime("%d/%m/%Y") and r["Symbol"] == s]
+        lhs = tuple(vnd[0].get(k) for k in ("close", "low", "high")) if vnd else ()
+        rhs = (
+            tuple(cafe[0].get(k) for k in ("GiaDongCua", "GiaThapNhat", "GiaCaoNhat"))
+            if cafe
+            else ()
+        )
+
+        def complete(row: tuple[Any, ...]) -> bool:
+            return len(row) == 3 and all(x not in (None, "", "n/a") for x in row)
+
+        if not complete(lhs) or not complete(rhs):
+            sim_day, sim = db.info.get("sim_quote", (None, None))
+            candidates: Row = {
+                "VNDIRECT": lhs if complete(lhs) else None,
+                "Simplize": sim if sim_day == t else None,
+                "Vietstock": db.info.get("quote") if db.info.get("session") == t else None,
+                "CafeF": rhs if complete(rhs) else None,
+            }
+            selected = [k for k in PRIORITY if candidates.get(k)]
+            check(len(selected) >= 2, "Thiếu nguồn giá độc lập cùng phiên")
+            first, second = selected[:2]
+            price = pair(*candidates[first], *candidates[second])
+            for row in (lhs, rhs):
+                if row and row[0] not in (None, "", "n/a"):
+                    check(num(row[0], "close") in (price / 1000, price), "PRICE_MISMATCH")
+                    if complete(row):
+                        pair(*row, *candidates[first])
+            db.field_sources["close"] = first + " + " + second
+            return price
+        db.field_sources["close"] = "VNDIRECT + CafeF"
+        if any(vnd[0].get(k) in (None, "") for k in ("average", "nmValue", "nmVolume")):
+            return pair(*lhs, *rhs)
     x = single(
         [
             r
@@ -220,3 +257,32 @@ def quarters(db: Any, s: str, y: int, n: int, key: str) -> Never:
     delta = sum(field(report(db, s, section, y, q), key) for q in range(1, n + 1)) - published
     check(delta == 0, f"QUARTER_GAP {s} {y} {key} {delta:+.0f}")
     raise Block("ANNUAL_ONLY | Tổng quý chỉ dùng để đối chiếu")
+
+
+PRIORITY = ("Vietcap", "VNDIRECT", "Simplize", "Vietstock", "CafeF")
+
+
+def coalesce(rows: dict[str, Row]) -> tuple[Row, dict[str, str]]:
+    result: Row = {}
+    origin: dict[str, str] = {}
+    for name in PRIORITY:
+        for key, value in rows.get(name, {}).items():
+            if key in result or value is None or isinstance(value, bool):
+                continue
+            if isinstance(value, str):
+                value = value.strip()
+                if value.lower() in ("", "n/a", "null", "none", "-", "—"):
+                    continue
+            if key in ("name", "industry") and not isinstance(value, str):
+                continue
+            if key == "floor" and value not in ("HOSE", "HNX", "UPCOM"):
+                continue
+            if key.startswith("icb") and not re.fullmatch("[0-9]{4}", str(value)):
+                continue
+            if isinstance(value, (float, int)) and not math.isfinite(value):
+                continue
+            if isinstance(value, (dict, list, tuple)) and not value:
+                continue
+            result[key] = value
+            origin[key] = name
+    return result, origin
