@@ -123,3 +123,30 @@ def test_refresh(tmp_path: Path) -> None:
         with pytest.raises(ValueError):
             feed.source("MBB", k)
     assert overview_data(feed, "MBB").shares is None
+
+
+def test_cafe_no_value() -> None:
+    import json
+
+    from cafef_v3 import decide, read
+    from v3_data import replay
+
+    docs = replay()
+
+    def fetch(url: str) -> bytes:
+        k = url.split("/")[-1].split(".")[0]
+        data = docs["GMD_" + k + ".json"]
+        if k == "ChiSoTaiChinh":
+            obj = json.loads(data)
+            for item in obj["Data"]:
+                if item["Code"] == "KlcpLuuHanh":
+                    item["Value"] = "n/a"
+            return json.dumps(obj).encode()
+        return data
+
+    o = read("GMD", SAMPLE_DAY, fetch)
+    assert o.shares is None and o.errors == ("ChiSoTaiChinh:KlcpLuuHanh=n/a",)
+    quotes = {"VNDIRECT": ("GMD", SAMPLE_DAY, 1000000), "Vietstock": ("GMD", SAMPLE_DAY, 1200000)}
+    assert decide("GMD", SAMPLE_DAY, quotes, o).shares is None
+    quotes["VNDIRECT"] = quotes["Vietstock"]
+    assert decide("GMD", SAMPLE_DAY, quotes, o).shares == 1200000

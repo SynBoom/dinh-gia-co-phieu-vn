@@ -8,6 +8,7 @@ from unittest.mock import patch
 from streamlit.testing.v1 import AppTest
 
 from market_v3 import MarketFeed
+from share_policy import amounts
 from sources import FROZEN, ONLINE, now
 from store import Store
 from ui.comparison import value
@@ -96,8 +97,11 @@ def audit(online: bool = False, strict: bool = False) -> None:
                 if db.provider != "Vietcap":
                     failures.append(symbol + " · Vietcap dự phòng " + db.provider)
                 if db.vote_count < 3 or db.cafe.errors:
+                    missing = {"VNDIRECT", "Vietstock", "CafeF"} - amounts(db.evidence).keys()
+                    absent = "thiếu " + ", ".join(sorted(missing)) + " · " if missing else ""
                     failures.append(
                         f"{symbol} · {db.vote_count}/3 nguồn cổ phiếu · "
+                        + absent
                         + ", ".join(db.cafe.errors)
                     )
             values = ["—", "—"]

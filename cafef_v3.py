@@ -52,6 +52,9 @@ def read(symbol: str, observed: date, fetch: Callable[[str], bytes]) -> Overview
                     if x["Code"] == "KlcpLuuHanh" and x["Text"].strip() == "KLCP lưu hành"
                 ]
                 raw = str(item["Value"])
+                if raw.strip().lower() == "n/a":
+                    errors.append("ChiSoTaiChinh:KlcpLuuHanh=n/a")
+                    continue
                 check(re.fullmatch(r"[0-9]+|[0-9]{1,3}(?:,[0-9]{3})+", raw), "FORMAT")
                 shares = count(int(raw.replace(",", "")))
             elif k == "RealtimePrice":

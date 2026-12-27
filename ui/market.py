@@ -176,6 +176,8 @@ def guard(db: Any, store: Store) -> None:
         )
     if not hasattr(db, "decision"):
         return
+    if "ChiSoTaiChinh:KlcpLuuHanh=n/a" in db.cafe.errors:
+        st.caption("CafeF trả n/a cho KLCP lưu hành. Chỉ dùng các nguồn có số hợp lệ để đối chiếu.")
     if getattr(db, "share_notice", ""):
         st.info(db.share_notice)
     if db.resolved:
