@@ -15,16 +15,15 @@ def normalized(
     wacc: float,
     terminal: float,
     tax: float,
+    required: bool = False,
 ) -> dict[str, float] | None:
-    check(
-        r.branch in ("FCFF", "TECH", "INFRA") and not r.annual_basis and end <= r.day, "CYCLE_SCOPE"
-    )
+    check(r.branch in ("FCFF", "TECH", "INFRA") and end <= r.day, "CYCLE_SCOPE")
     check(0 <= tax < 1 and shares > 0 and int(shares) == shares, "CYCLE_INPUT")
     flags: set[str] = set()
     cfo, interest, spend = (r.flow("CF", k, end, flags) for k in ("cfa18", "cfa14", "cfa19"))
     check(spend <= 0 and interest <= 0, "CASH_SIGN")
     observed = cfo - interest * (1 - tax) + spend
-    if observed > 0:
+    if observed > 0 and not required:
         return None
     margins = []
     for y in range(last - 4, last + 1):
@@ -38,14 +37,19 @@ def normalized(
     check(revenue > 0 and da > 0, "CYCLE_DA")
     maintenance = 1.1 * da
     cash = revenue * margin * (1 - tax) + da - maintenance
-    check(cash > 0, "Dòng tiền chuẩn hóa vẫn không dương")
-    bs = r.get("BS", end.year, end.month // 3)
+    check(
+        cash > 0,
+        f"FCFF chuẩn hóa 5 năm {cash / 1e9:,.1f} tỷ đ không dương (biên EBIT {margin:.2%}). Không ngoại suy giá trị.",
+    )
+    bs = r.get("BS", end.year, 5 if r.annual_basis else end.month // 3)
     money, short, long, nci = (field(bs, k) for k in ("bsa2", "bsa56", "bsa71", "bsa210"))
     check(min(money, short, long, nci) >= 0, "BALANCE_SIGN")
     years = 10 if r.branch == "INFRA" else 5
     equity = num(pv(cash, wacc, g, terminal, years) + money - short - long - nci, "EQUITY")
     return dict(
         observed=observed,
+        bridge=money - short - long - nci,
+        debt_including_finance_leases=short + long,
         core=cash,
         maintenance=maintenance,
         da=da,

@@ -60,7 +60,40 @@ def operating(c: Case, branch: str) -> Result:
 
 
 def infrastructure(c: Case) -> Result:
-    return operating(c, "INFRA")
+    from engines.midcycle import normalized
+    from sector_policy import cycle_required
+
+    if not cycle_required(c.db.symbol, c.db.icb):
+        return operating(c, "INFRA")
+    c.validate("INFRA")
+    p = c.plan
+    last = c.db.latest_fy or c.end.year - int(c.end.month != 12)
+    if not c.db.annual_basis and not c.db.has_year("IS", last):
+        last -= 1
+    shares = c.decision.shares
+    check(shares is not None, "SHARE_EVIDENCE")
+    assert shares is not None
+    cycle = normalized(
+        c.db,
+        c.end,
+        last,
+        shares,
+        num(p.growth, "growth"),
+        num(p.wacc, "WACC"),
+        p.terminal,
+        num(p.tax, "tax"),
+        True,
+    )
+    assert cycle is not None
+    valuations = {"FCFF": cycle["equity"]}
+    if p.next_dividend is not None:
+        valuations["DDM"] = ddm(p)
+    return c.finish(
+        "FCFF",
+        valuations,
+        dict(cycle, FCFF=cycle["core"]),
+        {"FCFF chuẩn hóa 5 năm · nợ vay và thuê tài chính đã gộp"},
+    )
 
 
 def technology(c: Case) -> Result:

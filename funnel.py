@@ -224,7 +224,7 @@ def screen(
                 from v2_data import screen_sector
 
                 t = screen_sector(db)
-            elif db.book in ("BROKER", "INSURER", "BUILD"):
+            elif db.book in ("HOLDING", "BROKER", "INSURER", "BUILD"):
                 profits = [
                     field(annual(db, s, "IS", y), "isa22") for y in range(db.fy - 2, db.fy + 1)
                 ]
@@ -304,4 +304,11 @@ def calculate(db: Any, p: dict[str, float]) -> dict[str, Any]:
         Case("Cơ sở", g, w, k, t),
         Case("Tích cực", g + 0.04, w - 0.015, k - 0.015, t + 0.005),
     ]
-    return value(db, db.symbol, cases, margin_delta=m)
+    result = value(db, db.symbol, cases, margin_delta=m)
+    if db.book == "FCFE" and "payout" in p:
+        from engines.retail_fcfe import dividend_value
+
+        result["ddm"] = dividend_value(
+            result["metrics"]["parent_NI"], result["shares"], p["payout"] / 100, k, t
+        )
+    return result

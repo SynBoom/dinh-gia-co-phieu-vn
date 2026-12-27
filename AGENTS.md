@@ -15,7 +15,7 @@
 
 1. Giữ dấu gốc isa8, cfa14, cfa18, cfa19. Cấm tự đảo dấu, thay thiếu bằng 0 hoặc lấy kỳ chưa công bố tại ngày giá. Không tự xác nhận kiểm toán nếu API không chứng minh.
 2. FY lấy nguyên bảng năm. TTM ưu tiên FY cộng phần thay đổi cùng kỳ của các quý rời đã công bố. Đối chiếu IS và CF từng dòng với FY, lệch từ 1% hoặc khác 0 khi FY bằng 0 thì cảnh báo tạm tính, không tự hạ kỳ. Nếu thiếu phần cùng kỳ nhưng đủ bốn quý rời thì dùng bốn quý và cảnh báo. Thiếu dữ liệu thiết yếu, lũy kế chưa tách, sai ngày hoặc trùng quý thì khóa kỳ lỗi và nêu lý do. Không cộng số dư BS.
-3. Vốn hóa dùng số cổ phiếu lưu hành tại thời điểm định giá. Cấm dùng bình quân gia quyền. VNDIRECT và Vietstock phải cùng mã, số dương nguyên, chênh trên 0,1% so với VNDIRECT thì khóa và yêu cầu đối chiếu thủ công.
+3. Vốn hóa dùng cổ phiếu đang lưu hành. Cấm lấy bình quân gia quyền hoặc vốn điều lệ chia mệnh giá làm số chính thức. Các cặp V1/V2 chỉ tái hiện mẫu lịch sử.
 4. Đối chiếu giá đóng cửa chưa điều chỉnh VNDIRECT và CafeF cùng mã, cùng phiên. Khóa vốn hóa khi hai giá khác nhau, thiếu, không dương hoặc một nguồn vi phạm low ≤ close ≤ high.
 5. Giữ g dài hạn nhỏ hơn tỷ lệ chiết khấu và tỷ suất sinh lời ổn định. WACC và Ke giảm dần hoặc bằng nhau từ thận trọng đến tích cực. Reverse DCF phải giải đúng tăng trưởng của chính dòng tiền lấy trong mô hình thuận.
 6. Python toàn quyền tính toán. AI chỉ chọn bằng chứng, cảnh báo và khoảng thử thuộc hợp đồng. Cấm tự sinh số liệu, tự thay giả định hay ghi đè kết quả. Thiếu tin, lỗi mạng, sai schema, hết hạn mức hay không bảo đảm miễn phí phải về quant_only(). F09 và F12 chỉ sau phản biện thật đã xác thực, không phát từ định lượng, mô phỏng hay kiểm tra khóa.
@@ -90,13 +90,22 @@ P2 V2 đã được duyệt. Mở giao diện và hợp đồng phản biện V2
 - Khóa bộ Windows bằng SHA-256 trong v3_data.py. Cấm tái tạo chuẩn từ mã đang thử. fixtures/v3/audit.csv lưu đối chiếu FY2025 theo VND và trang PDF. Chỉ dùng trường chuyên ngành đúng mẫu. Không coi bsa70 là dự phòng nghiệp vụ của BVH hoặc bss215 là dư nợ margin thuần của SSI.
 - Chứng khoán dùng lợi nhuận mẹ và bình quân vốn mẹ đầu/cuối từng năm trong 5 năm liên tiếp. Chiết khấu RI bằng Ke. Bảo hiểm dùng DDM và P/B riêng, không suy D1 từ ngày sự kiện hoặc tổng chi tiền hợp nhất.
 - FCFF dùng WACC và cầu nối đúng một lần. FCFE hợp nhất dùng Ke, không cộng tiền hoặc trừ nợ lần nữa. Hạ tầng đối chiếu cổ tức ổn định khi có giả định D1. Xây dựng kiểm tra phải thu khách hàng và CFO/LNST. CTD kết năm tháng 6. Không dùng số năm dương lịch làm năm tài chính CTD.
-- Riêng V3 cho phép trọng tài 2/3 với sai lệch tuyệt đối chia số nhỏ hơn dưới 0,1%. Khóa khi hai cặp khớp không bắc cầu. Không dùng ngày tải thay ngày hiệu lực. Ghi rõ bằng chứng xác nhận. Bảo toàn khóa cũ của V1 và V2.
+- Giữ quy tắc 2/3 của Cổng 2 khi tái hiện bộ dữ liệu gốc. Trực tuyến dùng quy tắc năm nguồn ở cuối tài liệu.
 - CafeF chỉ đưa KlcpLuuHanh vào đối chiếu cổ phiếu. Room, giao dịch ngoại, thời gian header và lịch cổ tức là thông tin tham khảo. Lỗi hay ngày sự kiện không chặn hoặc điều chỉnh số học.
 
 ## V3 · Cổng 3
 
 - Dùng MarketFeed và danh mục cổ phiếu đang giao dịch theo sàn. Không suy sàn từ mã mẫu. Định tuyến theo ICB và ngoại lệ được kiểm chứng, giữ riêng BROKER và INSURER, TECH và BUILD. Không gán mô hình mặc định khi thiếu ngành. Giữ giá sàn lọc 10.000 đ. Cảnh báo UPCOM, giá cũ và thanh khoản thấp.
-- Quy tắc 2/3 thay cặp cố định trong ứng dụng trực tuyến cho cả 7 nhóm. VNDIRECT, Vietstock và CafeF có đúng một cặp hoặc cả ba cặp khớp dưới 0,1% mới tự xác nhận. Thiếu hai nguồn phải dừng. Cho xác nhận tay khi có ít nhất hai nguồn xung đột, lưu căn cứ. Tải lại nguồn khi mở mã, loại cache cũ. Đồng thuận mới không thấp hơn thay số tay. Một nguồn mới tăng trên 0,1% mà chưa được đồng thuận cao hơn xác nhận thì khóa lại. Lưu bằng chứng vào share_votes theo phiên giá. Mẫu V2.1 giữ cặp gốc vì ngày thu thập khác.
+- Không trộn mẫu lịch sử với hồ sơ hiện tại. Lưu bằng chứng vào share_votes và trạng thái hiệu lực vào share_state.
 - Chỉ đưa KLCP lưu hành CafeF vào trọng tài. Cấm lấy EPS, P/E, vốn hóa và ngày sự kiện làm đầu vào. CTD không dùng bảng năm lịch ở bộ lọc hoặc thẻ FY. Không gắn nhãn DDM minh họa là FCFF.
 - Windows giữ SQLite cũ. Cloud chỉ chia sẻ cache dữ liệu công khai. Khóa tạm, lịch sử, giả định và xác nhận thuộc riêng phiên. Không đưa khóa vào log, SQLite, bản xuất, mã hoặc Git. Xác thực toàn bộ JSON rồi mới nạp trong một giao dịch.
 - Playwright phải kiểm tra cả 7 nhóm, từng nhánh mới và cả 3 sàn, link biểu đồ đúng sàn ở đáy FY, nút lưu sau đặt lại, xuất và nạp không nhân đôi. Chạy quality.py trên nguồn và bản giải nén. Không sửa mốc cũ để làm test xanh.
+
+## Universal Formal Verification và trọng tài trực tuyến
+
+- Quy tắc hiện hành ưu tiên hơn các mốc lịch sử. Mọi ngành và cả ba sàn dùng share_sources.consensus. Mỗi nhà cung cấp VNDIRECT, Vietstock, CafeF, Vietcap, Simplize có tối đa một phiếu tươi, cùng mã. Chỉ chấp nhận số nguyên dương. Bỏ qua lỗi mạng và n/a. Không suy số từ vốn hóa hay EPS. bsa80 chia 10.000 chỉ gợi ý, không bỏ phiếu.
+- Yêu cầu ít nhất hai nguồn và mọi cặp trong nhóm phải thỏa 1.000 × chênh lệch < số nhỏ hơn. Ưu tiên nhóm có số mới khớp đúng phát hành trong 90 ngày, sau đó nhóm đông nhất, rồi mức trùng chính xác. Hiển thị cảnh báo nếu có nhiều nhóm. Không dùng sự kiện để tạo số thiếu. Đồng thuận mới thay số tay. Thiếu đồng thuận không tự lấy một nguồn hoặc cache cũ.
+- Theo dõi độ phủ ICB qua kiểm toán. Không ép ngành lạ vào FCFF. Giữ nguyên kiểm thử lịch sử và bổ sung ca cho mọi nhánh mới. SOTP chỉ cộng một lần phần ròng thuộc mẹ. Nợ thuê đã nằm trong nợ vay thì không trừ thêm. Không ngoại suy FCFF chuẩn hóa không dương.
+- Không đưa mật khẩu, hash mật khẩu hoặc token vào URL, lịch sử, log, mã nguồn. Đổi mật khẩu phải làm mất hiệu lực phiên và cookie cũ. Kiểm thử thiết bị mới, tải lại, đăng xuất, cookie giả, hết hạn và đổi khóa.
+- Khi thay đổi công thức phải cập nhật chứng minh SymPy, nêu giả thiết và kiểm tra triển khai bằng Hypothesis tối thiểu 500 tổ hợp cho từng nhánh. Kiểm tra cả miền bị cấm. RI và DDM chỉ đồng nhất với cùng ROE, tăng trưởng, Ke và diễn biến vốn sạch. DCF tăng theo g khi dòng cơ sở dương và các tham số khác cố định trong miền hợp lệ.
+- Chạy python quality.py trên mã nguồn và bản sạch. Kiểm tra Chromium với sáu mẫu coverage, biểu mẫu năm nguồn và cookie. Kiểm thử lấy mẫu không thay thế chứng minh đại số, không chứng minh chất lượng dữ liệu hay lợi nhuận tương lai.

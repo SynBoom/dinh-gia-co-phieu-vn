@@ -17,6 +17,7 @@ class Plan:
     receivable_limit: float = 0.30
     conversion_floor: float = 0.8
     margin_delta: float = 0.0
+    sotp_billion: float = 0.0
 
 
 @dataclass(frozen=True)

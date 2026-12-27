@@ -15,6 +15,7 @@ from news import headlines
 from normalizer import check, eligible, market, raw
 from sector_rates import propose
 from share_policy import amounts, synchronize
+from share_sources import capital_hint, consensus, profiles
 from sources import FROZEN, PLAY
 from store import Store, pack
 from ui.auto import controls, prepare
@@ -46,7 +47,16 @@ def resolve(db: Any, store: Store) -> None:
             pass
     observed = db.cafe.observed
     check(observed >= d and (observed - d).days <= 7, "Thời điểm cổ phiếu khác xa phiên giá")
-    decision = decide(s, observed, votes, db.cafe)
+    if hasattr(db, "profiles"):
+        votes.update(db.profiles)
+        values = {k: v[2] for k, v in votes.items()}
+        if db.cafe.shares:
+            values["CafeF"] = db.cafe.shares
+        decision, db.issue_notice = consensus(
+            s, observed, values, db.cafe.reference.get("issues90", [])
+        )
+    else:
+        decision = decide(s, observed, votes, db.cafe)
     db.decision = replace(decision, day=d)
     db.evidence = pack(
         dict(
@@ -54,6 +64,7 @@ def resolve(db: Any, store: Store) -> None:
             CafeF=db.cafe.shares,
             observed=str(observed),
             price_day=str(d),
+            issuance90=db.cafe.reference.get("issues90", []),
         )
     )
     db.resolved = decision.shares
@@ -98,6 +109,8 @@ def load(store: Store, mode: str, force: bool, s: str) -> Any:
     if feed.demo and s not in NEW and db.book in ("FCFF", "FCFE"):
         market(db, s)
     db.cafe = overview_data(feed, s)
+    if not feed.demo:
+        db.profiles = profiles(s, db.cafe.observed, feed.loader)
     if not feed.demo or s in NEW:
         resolve(db, store)
     if db.book in PLUGINS:
@@ -116,7 +129,7 @@ def load(store: Store, mode: str, force: bool, s: str) -> Any:
     return db
 
 
-def locked_view(db: Any) -> None:
+def locked_view(db: Any) -> Any:
     title = heading(db.symbol, db.info["name"], PLAY[db.book])
     price = raw(db, db.symbol, str(db.asof))
     st.markdown(
@@ -125,6 +138,8 @@ def locked_view(db: Any) -> None:
     )
     left, right = st.columns([2, 1], gap="large")
     with left:
+        st.subheader("Đối chiếu giá trị nội tại")
+        slot = st.container(key="share_confirmation")
         compare(
             {
                 k: dict(period_label=name, error="Chờ xác nhận số cổ phiếu lưu hành")
@@ -134,6 +149,7 @@ def locked_view(db: Any) -> None:
                 )
             },
             db.symbol,
+            header=False,
         )
         with st.container(key="price_position"):
             st.info("Chưa thể so sánh giá trước khi xác nhận số cổ phiếu đang lưu hành.")
@@ -151,6 +167,7 @@ def locked_view(db: Any) -> None:
             st.button("Lưu phân tích", disabled=True, width="stretch")
             st.caption("Chưa đủ nguồn đối chiếu để lưu phân tích. Thử làm mới khi có thêm dữ liệu.")
     reference_panel(db)
+    return slot
 
 
 def guard(db: Any, store: Store) -> None:
@@ -178,6 +195,10 @@ def guard(db: Any, store: Store) -> None:
         return
     if "ChiSoTaiChinh:KlcpLuuHanh=n/a" in db.cafe.errors:
         st.caption("CafeF trả n/a cho KLCP lưu hành. Chỉ dùng các nguồn có số hợp lệ để đối chiếu.")
+    if hasattr(db, "profiles"):
+        st.caption(f"{db.vote_count}/5 nguồn có số · " + capital_hint(db))
+        if db.issue_notice:
+            st.info(db.issue_notice)
     if getattr(db, "share_notice", ""):
         st.info(db.share_notice)
     if db.resolved:
@@ -188,14 +209,20 @@ def guard(db: Any, store: Store) -> None:
                 + " · đối chiếu tại ngày tải, kiểm tra ngày hiệu lực nếu thay đổi vốn."
             )
         return
-    locked_view(db)
+    slot = locked_view(db)
+    with slot:
+        form(db, store)
+
+
+def form(db: Any, store: Store) -> None:
     if db.decision.status == "STALE":
         st.stop()
+    if getattr(db, "evidence", ""):
+        picker(db.symbol, db.info["floor"], amounts(db.evidence), "sector_manual_" + db.symbol)
     if db.vote_count < 2 or not getattr(db, "evidence", ""):
         st.error("Không đủ hai nguồn tham chiếu. Hãy làm mới dữ liệu.")
         st.stop()
     st.warning("Chưa có đồng thuận hợp lệ về số cổ phiếu đang lưu hành.")
-    picker(db.symbol, db.info["floor"], amounts(db.evidence), "sector_manual_" + db.symbol)
     n = st.number_input(
         "Xác nhận số cổ phiếu đang lưu hành thực tế (cổ phiếu)",
         min_value=1,

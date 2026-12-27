@@ -140,14 +140,27 @@ def render() -> None:
     if db.basis_error:
         st.warning(FALLBACK)
         st.caption(db.basis_error)
-    price, n, cap = overview(db, mode, floor, minimum, PLAYBOOKS[db.book])
+    from sector_policy import AGRO, HEALTH
+
+    play = PLAYBOOKS[db.book]
+    if db.info["icb"] in HEALTH:
+        play = play | {
+            "focus": "Y tế và dược phẩm · kiểm tra dòng tiền cổ đông, tồn kho và cổ tức tiền mặt (FCFE + DDM)."
+        }
+    elif db.info["icb"] in AGRO or db.symbol == "PAN":
+        play = play | {
+            "focus": "Nông nghiệp và thủy sản · đối chiếu biên EBIT trung vị 5 năm, CAPEX và nợ vay."
+        }
+    price, n, cap = overview(db, mode, floor, minimum, play)
     left, right = st.columns([2.15, 1], gap="large")
     params, save_slot = assumptions(right, db)
     try:
         with left:
-            if db.book == "FCFF" and db.basis == "TTM":
+            if db.book == "FCFF" and (
+                db.basis == "TTM" or db.info["icb"] in AGRO or db.symbol == "PAN"
+            ):
                 normalized = show_cycle(db, params["g"], params["WACC"], params["g dài hạn"], 20)
-                if normalized:
+                if normalized and normalized["observed"] <= 0 and db.basis == "TTM":
                     with st.expander("Đối chiếu mô hình tái đầu tư V2.1", expanded=True):
                         reference(db, params)
             else:

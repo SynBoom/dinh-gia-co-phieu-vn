@@ -17,7 +17,7 @@ from urllib.request import Request, urlopen
 import yaml
 
 from cafef_reports import endpoint, tables
-from engines.registry import ENGINES
+from engines.registry import ENGINES, SUPPORTED
 from normalizer import ROOT, Block, D, Frozen, check, digest, report
 from sector_policy import reserved
 from store import Store, pack
@@ -82,6 +82,10 @@ def fetch(url: str) -> bytes:
 
 
 def sector(s: str, code: str) -> str:
+    from sector_policy import specialized
+
+    if special := specialized(s, code):
+        return special
     group = reserved(s, code)
     if group:
         return group if PLAY[group]["enabled"] else "SKIP"
@@ -442,8 +446,7 @@ class Feed:
 
     def reports(self, s: str, book: str, day: date) -> SimpleNamespace:
         check(
-            book in ENGINES
-            or book in ("BANK", "REAL_ESTATE", "BROKER", "INSURER", "TECH", "BUILD", "INFRA"),
+            book in SUPPORTED,
             "SKIP · Ngoài phạm vi",
         )
         self.books[s] = book

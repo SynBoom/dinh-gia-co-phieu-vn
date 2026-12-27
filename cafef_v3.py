@@ -88,6 +88,12 @@ def read(symbol: str, observed: date, fetch: Callable[[str], bytes]) -> Overview
                                 text=e["Text"],
                             )
                         )
+                info["issues90"] = [
+                    text
+                    for item in events
+                    if 0 <= (observed - date.fromisoformat(item["day"])).days <= 90
+                    for text in item["text"]
+                ]
                 info["latest"] = max(
                     (x for x in events if x["day"] <= observed.isoformat()),
                     key=lambda x: x["day"],

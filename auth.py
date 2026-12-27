@@ -11,6 +11,7 @@ import streamlit as st
 from dotenv import dotenv_values
 
 from app_title import TITLE as TITLE
+from device_cookie import COOKIE, issue, valid, write_cookie
 
 
 class Attempts:
@@ -74,8 +75,22 @@ def require_login() -> None:
     secret = password()
     version = fingerprint(secret)
     state = st.session_state
+    if (
+        secret
+        and "auth_version" not in state
+        and not state.get("forgot_device")
+        and valid(st.context.cookies.get(COOKIE, ""), version)
+    ):
+        state.auth_version = version
+        state.issue_cookie = True
     if "auth_version" in state:
         if secret and hmac.compare_digest(state.auth_version, version):
+            if state.pop("issue_cookie", False):
+                write_cookie(issue(version))
+            if st.sidebar.button("Đăng xuất khỏi thiết bị", key="forget_device"):
+                state.clear()
+                state.forgot_device = True
+                st.rerun()
             revalidate()
             return
         state.clear()
@@ -84,16 +99,21 @@ def require_login() -> None:
             "Ứng dụng đang khóa. Chủ ứng dụng cần cấu hình APP_PASSWORD trong Secrets hoặc .env."
         )
         st.stop()
+    if state.get("forgot_device"):
+        write_cookie("")
     gate = attempts(version)
     seconds = math.ceil(gate.until - time.monotonic())
     st.title("Đăng nhập · " + TITLE)
     with st.form("access", clear_on_submit=True):
         entry = st.text_input("Mật khẩu", type="password", disabled=seconds > 0)
+        remember = st.checkbox("Ghi nhớ đăng nhập trên thiết bị này", value=True)
         submit = st.form_submit_button("Đăng nhập", disabled=seconds > 0)
     if seconds > 0:
         countdown()
     elif submit:
         if gate.submit(version, entry):
+            state.pop("forgot_device", None)
+            state.issue_cookie = remember
             state.auth_version = version
             st.rerun()
         elif gate.until > time.monotonic():

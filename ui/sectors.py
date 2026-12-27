@@ -168,6 +168,7 @@ def sector_panel(
             delta = st.number_input(
                 play["guide"]["label"], value=0.0, step=1.0, key=f"sector_land_{s}"
             )
+            st.caption(books["HOLDING"]["guide"]["help"])
             st.caption(play["guide"]["help"])
     with left:
         if getattr(db, "resolved", None):

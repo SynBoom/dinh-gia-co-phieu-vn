@@ -159,4 +159,7 @@ def assumptions(right: DeltaGenerator, db: Any) -> tuple[dict[str, float], Delta
             st.caption("Thay đổi theo điểm phần trăm. Hai kịch bản biên dịch chuyển cùng cơ sở.")
             v = controls(db)
             save_slot = st.container()
-    return settings(db, v["g"], v["w"], v["ke"], v["m"], v["t"]), save_slot
+    params = settings(db, v["g"], v["w"], v["ke"], v["m"], v["t"])
+    if "payout" in v:
+        params["payout"] = v["payout"]
+    return params, save_slot

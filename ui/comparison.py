@@ -10,8 +10,9 @@ def value(row: dict[str, Any]) -> float | None:
     return next((x["per_share"] for x in row.get("scenarios", []) if x["name"] == "Cơ sở"), None)
 
 
-def compare(pair: dict[str, Any], symbol: str | None = None) -> None:
-    st.subheader("Đối chiếu giá trị nội tại")
+def compare(pair: dict[str, Any], symbol: str | None = None, header: bool = True) -> None:
+    if header:
+        st.subheader("Đối chiếu giá trị nội tại")
     for key, col in zip(("TTM", "FY"), st.columns(2), strict=True):
         row = pair[key]
         with col.container(border=True, key=f"comparison_{key}"):
@@ -60,6 +61,15 @@ def compare(pair: dict[str, Any], symbol: str | None = None) -> None:
                 st.write("Doanh thu " + fmt(m["sales"] / 1e9) + " tỷ đ")
                 st.caption(
                     f"LNST mẹ {fmt(m['parent_NI'] / 1e9)} tỷ đ · {row['method']} {fmt(m[row['method'] + '_' + key] / 1e9)} tỷ đ"
+                )
+            if "ddm" in row:
+                st.caption(
+                    "DDM đối chiếu · "
+                    + (
+                        fmt(row["ddm"]) + " đ/cp"
+                        if row["ddm"] is not None
+                        else "Chưa có cổ tức tiền mặt hợp lệ"
+                    )
                 )
             if row.get("period_warnings"):
                 st.warning("Tạm tính · " + " • ".join(row["period_warnings"]))

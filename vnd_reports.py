@@ -9,6 +9,7 @@ MODELS = {
     "BANK": 101,
     "BROKER": 89,
     "INSURER": 411,
+    "HOLDING": 1,
     "FCFF": 1,
     "FCFE": 1,
     "REAL_ESTATE": 1,

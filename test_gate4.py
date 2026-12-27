@@ -63,9 +63,9 @@ class Integration(unittest.TestCase):
         self.assertEqual(day, "2026-12-22")
         self.assertEqual(len(rows), 412)
         self.assertEqual(
-            sum(x["Trạng thái"] == "Đạt" and x["Phương pháp"] in ("FCFF", "FCFE") for x in rows), 38
+            sum(x["Trạng thái"] == "Đạt" and x["Phương pháp"] in ("FCFF", "FCFE") for x in rows), 39
         )
-        self.assertEqual(sum(x["Trạng thái"] == "Đạt" for x in rows), 78)
+        self.assertEqual(sum(x["Trạng thái"] == "Đạt" for x in rows), 87)
         self.assertAlmostEqual(
             next(x for x in rows if x["Phương pháp"] in ("FCFF", "FCFE"))["GTKL 20 (tỷ)"],
             278.8540775,

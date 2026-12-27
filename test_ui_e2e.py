@@ -272,7 +272,8 @@ class BrowserTest(unittest.TestCase):
                     expect(page.get_by_text("Tạm tính · isa3", exact=False)).to_be_visible()
                 healthy()
             page.reload()
-            login()
+            expect(page.get_by_role("textbox", name="Mã cổ phiếu")).to_be_visible(timeout=25000)
+            expect(page.get_by_label("Mật khẩu", exact=True)).to_have_count(0)
             expect(cards).to_have_count(3, timeout=30000)
             for symbol in ("MBB", "KDH", "TCB"):
                 lookup(symbol)
@@ -314,7 +315,8 @@ class BrowserTest(unittest.TestCase):
             updated = thumb.inner_text()
             assert updated is not None
             page.reload()
-            login()
+            expect(page.get_by_role("textbox", name="Mã cổ phiếu")).to_be_visible(timeout=25000)
+            expect(page.get_by_label("Mật khẩu", exact=True)).to_have_count(0)
             expect(page.locator(".co")).to_contain_text("HPG", timeout=30000)
             lookup("NKG")
             expect(page.locator(".co")).to_contain_text("NKG")

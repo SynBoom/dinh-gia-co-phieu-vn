@@ -1,5 +1,6 @@
 import streamlit as st
 
+from share_sources import NAMES
 from ui.common import fmt, ss
 
 
@@ -17,7 +18,7 @@ def picker(symbol: str, floor: str, values: dict[str, int], key: str) -> None:
         f"CafeF · {symbol}",
         f"https://cafef.vn/du-lieu/{floor.lower()}/{symbol.lower()}-cong-ty.chn",
     )
-    for col, name in zip(st.columns(3), ("VNDIRECT", "Vietstock", "CafeF"), strict=True):
+    for col, name in zip(st.columns(3) + st.columns(2), NAMES, strict=True):
         value = values.get(name)
         if value is None:
             col.caption(name + " · chưa có số liệu")

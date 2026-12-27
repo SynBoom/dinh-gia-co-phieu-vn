@@ -53,7 +53,10 @@ def synchronize(store: Store, db: Any, proof: str = "", number: int | None = Non
                 n * 1000 > old * 1001 and (row[4] == "REVIEW" or n > prior.get(k, 0))
                 for k, n in votes.items()
             )
-            if db.resolved and db.resolved >= old and (not raised or db.resolved > old):
+            if db.resolved and (
+                hasattr(db, "profiles")
+                or (db.resolved >= old and (not raised or db.resolved > old))
+            ):
                 db.share_notice = "Đồng thuận thị trường đã thay xác nhận cũ."
             elif raised or row[4] == "REVIEW" or db.resolved is not None:
                 status = "REVIEW"

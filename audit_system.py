@@ -9,6 +9,7 @@ from streamlit.testing.v1 import AppTest
 
 from market_v3 import MarketFeed
 from share_policy import amounts
+from share_sources import NAMES
 from sources import FROZEN, ONLINE, now
 from store import Store
 from ui.comparison import value
@@ -19,6 +20,14 @@ SYMBOLS = "HPG NKG MWG VCB MBB NLG KDH SSI BVH REE GMD FPT CTD PVS ACV".split()
 def probes(store: Store) -> list[str]:
     feed = MarketFeed(store, ONLINE, True)
     failures = []
+    try:
+        catalog = feed.catalog()
+        unmapped = [s for s, v in catalog.items() if v["book"] == "SKIP"]
+        print(f"\nICB · {len(catalog) - len(unmapped)}/{len(catalog)} mã có mô hình")
+        if unmapped or {v["floor"] for v in catalog.values()} != {"HOSE", "HNX", "UPCOM"}:
+            failures.append("Thiếu sàn hoặc chưa ánh xạ ICB · " + ", ".join(unmapped))
+    except Exception as exc:
+        failures.append("Danh mục · " + type(exc).__name__)
     for name, loader in (("VNDIRECT", feed.vnd_data), ("CafeF", feed.cafe_data)):
         try:
             data = loader("HPG", "FCFF", now().date())
@@ -60,7 +69,7 @@ def audit(online: bool = False, strict: bool = False) -> None:
             app.selectbox(key="source").select(ONLINE).run()
         print("|Mã|Sàn|Nhánh|Ngày giá|BCTC|Kiểm tra /5|TTM đ|FY đ|Trạng thái|")
         print("|---|---|---|---|---|---|---|---|---|")
-        for symbol in SYMBOLS:
+        for symbol in SYMBOLS + ("VIC MSN VJC DHG VHC".split() if online else []):
             app.text_input(key="ticker").input(symbol)
             next(b for b in app.button if b.label == "Mở định giá").click().run()
             if app.exception:
@@ -96,11 +105,11 @@ def audit(online: bool = False, strict: bool = False) -> None:
             if online:
                 if db.provider != "Vietcap":
                     failures.append(symbol + " · Vietcap dự phòng " + db.provider)
-                if db.vote_count < 3 or db.cafe.errors:
-                    missing = {"VNDIRECT", "Vietstock", "CafeF"} - amounts(db.evidence).keys()
+                if db.vote_count < 5 or db.cafe.errors:
+                    missing = set(NAMES) - amounts(db.evidence).keys()
                     absent = "thiếu " + ", ".join(sorted(missing)) + " · " if missing else ""
                     failures.append(
-                        f"{symbol} · {db.vote_count}/3 nguồn cổ phiếu · "
+                        f"{symbol} · {db.vote_count}/5 nguồn cổ phiếu · "
                         + absent
                         + ", ".join(db.cafe.errors)
                     )

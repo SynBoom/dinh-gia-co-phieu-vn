@@ -3,4 +3,4 @@ min_price: 10000
 max_scan: 60
 shortlist: 10
 manual_overrides:
-  MSN: "Tập đoàn đa ngành / Holding (chưa tính đầy đủ giá trị công ty liên kết như ngân hàng)"
+  MSN: "Tập đoàn đa ngành / Holding · đối chiếu phần vốn liên kết trước khi nhập SOTP."

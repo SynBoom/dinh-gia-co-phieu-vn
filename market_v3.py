@@ -12,6 +12,7 @@ from zipfile import ZipFile
 
 from cafef_v3 import BASE, ENDPOINTS, Overview, read
 from normalizer import Block, check
+from sector_policy import specialized
 from sources import VND, Feed, now, sector
 from v3_data import ROUTES, SAMPLE_DAY, replay
 
@@ -23,12 +24,14 @@ BRANCHES = {
     "INFRA": "0573 2771 2773 2775 2777 2779 2799 5751 6535 6575 7535 7537 7573 7575 7577",
     "TECH": "9533 9537 9572 9574 9578",
     "BUILD": "2357 3728",
-    "FCFF": "0533 0537 1771 1775 1779 2727 3573 4573 5557",
+    "FCFF": "0533 0537 1771 1775 1779 5557",
     "FCFE": "2797 5377 5757",
 }
 
 
 def classify(s: str, icb: str) -> str:
+    if branch := specialized(s, icb):
+        return branch
     if s in ROUTES:
         return ROUTES[s]
     for branch, codes in BRANCHES.items():

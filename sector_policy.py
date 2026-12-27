@@ -34,3 +34,27 @@ def eligible_revision(publication: str | None, price_day: str) -> bool:
         return date.fromisoformat(publication) < date.fromisoformat(price_day)
     except ValueError:
         return False
+
+
+HEALTH = {"4533", "4535", "4537", "4573", "4577", "5333"}
+SERVICES = {"2791", "2793", "5555", "5751", "5752", "5753", "5755", "5759", "6535", "6575"}
+GROUPS = {"2727", "8771", "8773", "8775", "8985"}
+AGRO = {"3573"}
+
+
+def specialized(symbol: str, icb: str) -> str | None:
+    if symbol in {"VIC", "MSN", "GEX"} or icb in GROUPS:
+        return "HOLDING"
+    if symbol in {"VJC", "HVN", "VGI", "FOX", "VTP"} or icb in SERVICES:
+        return "INFRA"
+    if symbol in {"DHG", "IMP"} or icb in HEALTH:
+        return "FCFE"
+    if symbol in {"HVX", "PAN", "VHC", "ANV"} or icb in AGRO:
+        return "FCFF"
+    return None
+
+
+def cycle_required(symbol: str, icb: str) -> bool:
+    return (
+        symbol in {"VJC", "HVN", "VGI", "FOX", "VTP", "PAN", "VHC", "ANV"} or icb in SERVICES | AGRO
+    )

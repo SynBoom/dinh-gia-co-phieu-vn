@@ -19,8 +19,22 @@ def test_catalog(tmp_path: Path) -> None:
     f = MarketFeed(Store(tmp_path / "c.db"), FROZEN)
     data = f.catalog()
     assert Counter(x["floor"] for x in data.values()) == {"HOSE": 412, "HNX": 299, "UPCOM": 804}
-    assert sum(x["book"] != "SKIP" for x in data.values()) == 1445
+    assert sum(x["book"] != "SKIP" for x in data.values()) == len(data) == 1515
     for s, kind in {
+        "VIC": "HOLDING",
+        "MSN": "HOLDING",
+        "GEX": "HOLDING",
+        "VJC": "INFRA",
+        "HVN": "INFRA",
+        "VGI": "INFRA",
+        "FOX": "INFRA",
+        "VTP": "INFRA",
+        "VHC": "FCFF",
+        "ANV": "FCFF",
+        "PAN": "FCFF",
+        "HVX": "FCFF",
+        "IMP": "FCFE",
+        "DHG": "FCFE",
         "PVS": "INFRA",
         "IDC": "REAL_ESTATE",
         "SHS": "BROKER",

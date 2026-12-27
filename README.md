@@ -69,11 +69,12 @@ py -3.12 -m venv .venv
 | Bất động sản | P/B và điều chỉnh đất ròng | NLG, IDC |
 | Chứng khoán và bảo hiểm | Chứng khoán dùng RI và P/B theo ROE chu kỳ. Bảo hiểm dùng DDM và P/B | SSI, SHS, BVH |
 | Hạ tầng, điện, nước, vận tải | FCFF dài hạn và cổ tức giả định | GMD, REE, PVS, ACV |
+| Đa ngành và quản lý đầu tư | P/B trên vốn mẹ theo ROE 5 năm và SOTP | VIC, MSN, GEX |
 | Công nghệ và xây dựng | Công nghệ dùng FCFF và đối chiếu FCFE. Xây dựng kiểm tra phải thu, CFO/LNST | FPT, CTD |
 
-- Danh mục mẫu ngày 26/12/2026 có 1.515 mã. 1.445 mã có tuyến ngành, 70 mã ngoài phạm vi hoặc thiếu phân loại. MCH trong danh mục này thuộc HOSE. Có tuyến chưa bảo đảm đủ số liệu định giá. Bộ mẫu chi tiết gồm 14 mã cũ và 11 mã bổ sung. Bộ lọc mẫu HOSE giữ mốc gốc. Khi dùng trực tuyến, ứng dụng đọc lại danh mục và sàn.
+- Danh mục mẫu ngày 26/12/2026 có 1.515 mã. Cả 1.515 mã có tuyến ngành sau cập nhật. HVX dùng ngoại lệ xi măng do thiếu ICB. MCH trong danh mục này thuộc HOSE. Có tuyến chưa bảo đảm đủ số liệu định giá. Bộ mẫu chi tiết gồm 14 mã cũ và 11 mã bổ sung. Bộ lọc mẫu HOSE giữ mốc gốc. Khi dùng trực tuyến, ứng dụng đọc lại danh mục và sàn.
 - Thanh khoản mặc định tối thiểu 5 tỷ đồng khớp lệnh theo trung vị 20 phiên, giá tối thiểu 10.000 đồng. Xem ngày khớp thực và cảnh báo UPCOM. TradingView nằm trong thẻ FY và có thể yêu cầu quyền truy cập dữ liệu riêng.
-- Cặp đồng thuận khi phần chênh chia số nhỏ hơn dưới 0,1%. Tự lưu nếu đúng một cặp hoặc cả ba cặp phù hợp. Hai cặp mâu thuẫn cần kiểm tra. Khi cả ba có số nhưng thiếu đồng thuận, nhập số và bằng chứng. Nếu thiếu nguồn và chưa có cặp phù hợp, hãy làm mới. Mẫu V2.1 giữ xác nhận cũ. Không lấy số CafeF thu muộn để gán cho phiên cũ.
+- Trực tuyến dùng VNDIRECT, Vietstock, CafeF, Vietcap và Simplize. Hai nguồn lệch dưới 0,1% có thể tự mở khóa. Đối chiếu thêm thông báo tăng vốn nếu nhiều nhóm cùng khớp. Vốn góp chia mệnh giá chỉ tham khảo.
 - TTM là mặc định. FY của CTD bị khóa tới khi có số cùng niên độ 30/06. Khi dòng tiền hạ tầng không dương như mẫu PVS, ACV, DDM chỉ minh họa khi có giả định chi trả dương. Nếu tỷ lệ sau làm tròn bằng 0 và FCFF không dương thì khóa định giá. Đây không phải cổ tức được công bố. Mẫu VEA có thể khóa vì lợi nhuận hoạt động không dương. Dữ liệu CafeF về room, giao dịch ngoại và sự kiện chỉ để tham khảo.
 - Nút lưu nằm ngay dưới nút đặt lại giả định khi kỳ được chọn đủ dữ liệu. Nhánh mới lưu giá trị cơ sở và mô hình kiểm tra chéo. Kết quả phụ thuộc giả định và chất lượng dữ liệu.
 
@@ -86,3 +87,5 @@ Dùng môi trường riêng, không đặt khóa thật. Lần đầu cần mạ
 .\.venv\Scripts\python.exe -m playwright install chromium
 .\.venv\Scripts\python.exe quality.py
 ```
+
+Khi đăng nhập trên máy dùng chung, bỏ chọn ghi nhớ và đăng xuất trước khi rời máy. Cookie được ký, không truyền qua đường dẫn. Xem [cẩm nang](HuongDan_BaoTri.md) để kiểm tra nguồn, xử lý xung đột, thay mật khẩu và chạy SymPy, Hypothesis cùng Playwright.

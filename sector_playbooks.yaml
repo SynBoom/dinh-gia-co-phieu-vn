@@ -4,14 +4,14 @@ FCFF:
   investors: [Graham, Buffett, Damodaran]
   focus: "So lợi nhuận trên vốn đầu tư với chi phí vốn, xem biên lợi nhuận qua chu kỳ và tách chi phí duy trì khỏi đầu tư mở rộng."
   name: Sản xuất
-  icb: "1353 1357 1733 1737 1753 1755 1757 2353 2723 2733 2737 2753 2757 3353 3355 3357 3533 3535 3537 3577 3722 3724 3726 3743 3745 3747 3763 3765 3767 3785 4535 4537 4577 9576"
+  icb: "1353 1357 1733 1737 1753 1755 1757 2353 2723 2733 2737 2753 2757 3353 3355 3357 3533 3535 3537 3577 3722 3724 3726 3743 3745 3747 3763 3765 3767 3785 9576"
 FCFE:
   models: [FCFE, Owner Earnings]
   discount: Ke
   investors: [Lynch, Fisher, Buffett]
   focus: "Xem hàng bán nhanh hay chậm, lãi gộp, tiền thực thu so với lợi nhuận và chi phí thuê mặt bằng."
   name: Bán lẻ và phân phối
-  icb: "5333 5337 5371 5373 5375 5379"
+  icb: "4533 4535 4537 4573 4577 5333 5337 5371 5373 5375 5379"
 override:
   DGW: FCFE
   PNJ: FCFE
@@ -79,7 +79,7 @@ INSURER:
   models: [DDM, P/B]
   focus: "So cổ tức bền vững với vốn mẹ, theo dõi phí thuần, bồi thường và dự phòng."
 INFRA:
-  name: Hạ tầng, điện, nước và vận tải
+  name: Hạ tầng, điện, nước, vận tải và dịch vụ
   investors: [Graham, Buffett]
   models: [FCFF, DDM]
   focus: "Kiểm tra dòng tiền dài hạn sau đầu tư, nợ vay và khả năng duy trì cổ tức."
@@ -93,3 +93,12 @@ BUILD:
   investors: [Graham, Buffett]
   models: [FCFF]
   focus: "Kiểm tra phải thu khách hàng và khả năng chuyển lợi nhuận thành dòng tiền."
+HOLDING:
+  name: Tập đoàn đa ngành và quản lý đầu tư
+  investors: [Graham, Klarman]
+  focus: "Đối chiếu vốn mẹ, ROE 5 năm, nợ hợp nhất và phần sở hữu của cổ đông thiểu số trước khi điều chỉnh công ty con."
+  models: [P/B, SOTP]
+  discount: Ke
+  guide:
+    label: Chênh lệch định giá công ty con / Quỹ đất (SOTP, tỷ đồng)
+    help: Mặc định để 0 (hệ thống tự định giá theo BCTC). Chỉ nhập con số chênh lệch (tỷ đồng) nếu bạn có báo cáo phân tích định giá lại quỹ đất hoặc công ty con cao/thấp hơn giá trị ghi sổ.

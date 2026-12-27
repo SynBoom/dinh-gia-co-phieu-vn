@@ -11,6 +11,21 @@ from ui.common import fmt, ss
 
 def prepare(feed: Any, db: Any) -> None:
     db.auto = suggest(feed, db)
+    from sector_policy import HEALTH
+
+    if db.book == "FCFE" and db.info["icb"] in HEALTH:
+        from statistics import median
+
+        from sector_rates import payouts
+
+        try:
+            db.auto["payout"] = min(100.0, median(payouts(feed, db).values()))
+            db.auto["payout_source"] = "Trung vị chi trả từ lợi suất cổ tức × P/E cuối năm"
+        except (KeyError, OSError, ValueError, ArithmeticError, TypeError):
+            db.auto["payout"] = 0.0
+            db.auto["payout_source"] = (
+                "Thiếu lịch sử. Nhập tỷ lệ cổ tức tiền mặt trên lợi nhuận mẹ để đối chiếu DDM"
+            )
 
 
 def remember(scope: str, name: str, key: str) -> None:
@@ -159,6 +174,8 @@ def controls(db: Any, roe: float | None = None) -> dict[str, float]:
     st.caption(
         "Rf và ERP là giả định cố định. Tham khảo HNX và báo cáo thường niên khi điều chỉnh. Sàn áp dụng cho đề xuất cơ sở."
     )
+    if "payout" in r:
+        slider("payout", "Chi trả cổ tức tiền mặt (%)", 0, 100, r["payout_source"])
     st.button("Dùng lại số đề xuất", on_click=restore, args=(scope, keys), width="stretch")
     return values
 

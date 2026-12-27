@@ -22,6 +22,8 @@ def reports_for(db: Any, annual: bool = False) -> Reports:
         6 if db.symbol == "CTD" else 12,
         db.book,
         annual,
+        getattr(db, "info", {}).get("icb", ""),
+        db.fy,
     )
 
 
@@ -141,7 +143,10 @@ def propose(feed: Any, db: Any) -> dict[str, tuple[float, str]]:
                 f"Ước tính VNDIRECT · lợi suất cổ tức mẹ × P/E cùng ngày cuối tháng 12 · {years} → trung vị {mid:.5f}% · giới hạn 0–100%",
             )
         except ERRORS:
-            result["payout"] = (30.0, "Thiếu 3 năm chi trả · giả định minh họa")
+            result["payout"] = (
+                0.0 if branch == "INFRA" else 30.0,
+                "Thiếu 3 năm chi trả · giả định minh họa",
+            )
     if branch not in LIMITS:
         return result
     r = reports_for(db)

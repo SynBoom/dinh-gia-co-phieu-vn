@@ -22,6 +22,8 @@ from ui.scenarios import price_panel
 from v3_data import fiscal
 
 MESSAGES = {
+    "NCI_RISK": "Rà soát tỷ trọng lợi ích cổ đông thiểu số.",
+    "DEBT_RISK": "Kiểm tra nợ vay hợp nhất và khả năng chuyển tiền về công ty mẹ.",
     "FVTPL_SIGN": "Dấu lãi/lỗ FVTPL bất thường. Giữ số gốc, kiểm tra thuyết minh. RI và P/B dùng lợi nhuận mẹ.",
     "HIGH_RECEIVABLES": "Phải thu khách hàng từ 30% tài sản",
     "LOW_CASH_CONVERSION": "CFO dưới 0,8 lần lợi nhuận",
@@ -83,6 +85,15 @@ def controls(db: Any) -> dict[str, float]:
             st.caption(
                 "D1 = tỷ lệ chi trả × LNST mẹ. Đối chiếu nghị quyết cổ tức tiền mặt, không dùng tỷ lệ trên mệnh giá."
             )
+    if db.book == "HOLDING":
+        from sources import PLAY
+
+        guide = PLAY["HOLDING"]["guide"]
+        values[guide["label"]] = st.number_input(
+            guide["label"], value=0.0, key="sector_sotp_" + db.symbol
+        )
+        st.caption(guide["help"])
+        st.caption("Chỉ nhập phần ròng sau thuế thuộc cổ đông mẹ. Có thể âm.")
     st.button("Dùng lại số đề xuất", on_click=restore, args=(scope, reset), width="stretch")
     return values
 
@@ -114,13 +125,18 @@ def one(db: Any, params: dict[str, float], basis: str, price: int) -> dict[str, 
         params.get("Tăng trưởng dòng tiền (%)", 5) / 100,
         params.get("Thuế suất (%)", 20) / 100,
         d1,
+        sotp_billion=next((v for k, v in params.items() if "(SOTP," in k), 0.0),
         margin_delta=params.get("Δ biên hoạt động (điểm %)", 0) / 100,
     )
     case = Case(reports, end, db.decision, p)
     try:
         result = evaluate(case)
     except Block as e:
-        if db.book != "INFRA" or str(e) != "CASH_DOMAIN" or d1 is None:
+        if (
+            db.book != "INFRA"
+            or (str(e) != "CASH_DOMAIN" and not str(e).startswith("FCFF chuẩn hóa"))
+            or d1 is None
+        ):
             raise
         result = case.finish(
             "DDM",
@@ -139,6 +155,8 @@ def one(db: Any, params: dict[str, float], basis: str, price: int) -> dict[str, 
         metrics["D1"] = d1
     lines = []
     for k, label in [
+        ("NCI_ratio", "Lợi ích thiểu số / vốn hợp nhất"),
+        ("Debt_ratio", "Nợ vay hợp nhất / vốn mẹ"),
         ("ROE_5Y", "ROE 5 năm"),
         ("ROE", "ROE"),
         ("receivables_assets", "Phải thu / tài sản"),

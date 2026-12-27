@@ -33,6 +33,7 @@ def test_repeat(s: str) -> None:
     assert overview.reference["latest"]
     assert set(overview.reference) == {
         "latest",
+        "issues90",
         "RoomConLai",
         "KhoiLuongNNMua",
         "KhoiLuongNNBan",

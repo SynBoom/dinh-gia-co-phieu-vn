@@ -95,6 +95,8 @@ class Reports:
     close: int = 12
     branch: str = ""
     annual_basis: bool = False
+    icb: str = ""
+    latest_fy: int | None = None
 
     def get(self, k: str, y: int, q: int = 5) -> dict[str, Any]:
         check(q != 5 or self.close == 12, "NON_CALENDAR_YEAR")
