@@ -1,6 +1,7 @@
 import streamlit as st
 
-from auth import TITLE, require_login
+from app_title import TITLE
+from auth import require_login
 
 
 def main() -> None:

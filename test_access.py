@@ -38,3 +38,23 @@ def test_access(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr(auth, "password", secrets.token_urlsafe)
         app.run()
         assert not app.exception and "data" not in app.session_state and not app.sidebar
+
+
+def test_startup_cached_auth(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+    from types import SimpleNamespace
+
+    import streamlit as st
+
+    from app_title import TITLE
+
+    assert auth.TITLE == TITLE == "Định giá Nội tại chứng khoán Việt Nam"
+
+    def login() -> None:
+        st.title("Đăng nhập")
+        st.stop()
+
+    monkeypatch.setitem(sys.modules, "auth", SimpleNamespace(require_login=login))
+    app = AppTest.from_file("app.py", default_timeout=30).run()
+    assert not app.exception and app.title[0].value == "Đăng nhập"
+    assert not app.sidebar and "data" not in app.session_state

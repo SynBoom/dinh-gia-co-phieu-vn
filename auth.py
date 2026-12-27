@@ -10,7 +10,7 @@ from threading import Lock
 import streamlit as st
 from dotenv import dotenv_values
 
-TITLE = "Định giá Nội tại chứng khoán Việt Nam"
+from app_title import TITLE as TITLE
 
 
 class Attempts:

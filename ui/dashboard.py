@@ -4,7 +4,7 @@ import streamlit as st
 import yaml
 
 from analyst import digest, encode, trace
-from auth import TITLE
+from app_title import TITLE
 from cloud_session import keys_ui, private_store
 from contract import diagnostic
 from engines.v3_registry import PLUGINS
