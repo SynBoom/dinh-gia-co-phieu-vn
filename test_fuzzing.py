@@ -128,7 +128,18 @@ class BoundaryTests(unittest.TestCase):
             selected = select_basis(view, sample["basis"])
             params = assumptions(selected, *sample["settings"])
             try:
-                payload = pack(calculate(selected, params))
+                with patch("engines.financials.deposits", return_value=None):
+                    historic = calculate(selected, params)
+                payload = pack(historic)
+                updated = calculate(selected, params)
+                if selected.book == "FCFF":
+                    delta = updated["metrics"]["bsa5"]
+                    for new, old in zip(updated["scenarios"], historic["scenarios"], strict=True):
+                        self.assertAlmostEqual(
+                            new["per_share"] - old["per_share"], delta / updated["shares"], places=6
+                        )
+                else:
+                    self.assertEqual(updated, historic)
             except Block as e:
                 payload = str(e)
             self.assertEqual(hashlib.sha256(payload.encode()).hexdigest(), sample["sha256"], sample)

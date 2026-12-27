@@ -126,7 +126,7 @@ def validate_raw(key, b):
             check(obj.get("data") or part == "tape", "Nguồn trả rỗng")
             check(
                 obj.get("totalPages", 1) <= 1
-                or part in ("payout", "shares", "price", "ANNUAL", "QUARTER"),
+                or part in ("pb5", "payout", "shares", "price", "ANNUAL", "QUARTER"),
                 "Thiếu trang dữ liệu",
             )
     return b
@@ -550,7 +550,6 @@ class Feed:
                     r["date"]
                     for r in price["data"]
                     if r["date"] <= str(self.limit)
-                    and r["floor"] == self.floor
                     and r["nmVolume"] > 0
                     and r["code"] == s
                     and r["type"] == "STOCK"
@@ -576,7 +575,7 @@ class Feed:
         db.zero_sessions = [
             r["date"]
             for r in price["data"]
-            if str(day) < r["date"] <= str(self.limit) and r["floor"] == exchange and r["code"] == s
+            if str(day) < r["date"] <= str(self.limit) and r["code"] == s
         ]
         if combined is not None:
             db.profile_votes = combined["votes"]

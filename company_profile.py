@@ -146,7 +146,6 @@ def quotes(
             try:
                 if (
                     r["code"] == s
-                    and r["floor"] == info["floor"]
                     and r["type"] == "STOCK"
                     and date.fromisoformat(r["date"]) <= limit
                     and (r.get("nmVolume") is None or num(r["nmVolume"], "volume") >= 0)

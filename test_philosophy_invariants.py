@@ -30,7 +30,11 @@ def test_bridge_and_discount(symbol: str, method: str) -> None:
 
     for field, delta in (("bsa2", 11111), ("bsa56", 22222), ("bsa71", 33333), ("bsa210", 44444)):
         bs[field] += delta
-    bridge = bs["bsa2"] - (bs["bsa56"] + bs["bsa71"]) - bs["bsa210"] if method == "FCFF" else 0
+    bridge = (
+        bs["bsa2"] + bs["bsa5"] - (bs["bsa56"] + bs["bsa71"]) - bs["bsa210"]
+        if method == "FCFF"
+        else 0
+    )
     base = value(db, symbol)
     assert base["method"] == method and base["bridge"] == bridge
     for rate in ("wacc", "ke"):
@@ -337,3 +341,191 @@ def test_v3_no_cross_sector() -> None:
     for name, plugin in PLUGINS.items():
         with pytest.raises(Block, match="WRONG_PLUGIN"):
             plugin(sample("SSI" if name != "BROKER" else "BVH"))
+
+
+@pytest.mark.parametrize("symbol", ["PVS", "SHS", "IDC", "NVB", "CEO"])
+def test_cross_exchange(symbol: str) -> None:
+    from datetime import date
+
+    from company_profile import quotes
+    from normalizer import raw
+    from risk import adjusted
+
+    d = date(2026, 12, 23)
+    r = dict(
+        code=symbol,
+        date=str(d),
+        floor="HNX",
+        type="STOCK",
+        nmVolume=200,
+        close=25.3,
+        high=26,
+        low=24,
+        adClose=25.25,
+    )
+    c = dict(Symbol=symbol, Ngay="23/12/2026", GiaDongCua=25.3, GiaCaoNhat=26, GiaThapNhat=24)
+    info = dict(floor="HOSE")
+    a, b, days = quotes(
+        dict(info=info, price=dict(data=[r]), cafe={"Data": {"Data": [c]}}), symbol, d
+    )
+    db = SimpleNamespace(
+        info=info,
+        asof=d,
+        field_sources={},
+        files={symbol + "_price.json": a, symbol + "_cafe.json": b},
+    )
+    assert raw(db, symbol, days[0]) == 25300
+    assert adjusted(
+        SimpleNamespace(demo=True, floor="HOSE"), symbol, [r], d, d, lambda *_: None
+    ) == {d: 25.25}
+    for key, v in [
+        ("Ngay", "22/12/2026"),
+        ("Symbol", "ABC"),
+        ("GiaDongCua", 25),
+        ("GiaCaoNhat", 24),
+    ]:
+        with patch.dict(c, {key: v}), pytest.raises(Block):
+            raw(db, symbol, days[0])
+
+
+@pytest.mark.parametrize(
+    ("payout", "official"), [(0.56, False), (4.82, False), (19.99, False), (20, True)]
+)
+def test_pvd_reference(payout: float, official: bool) -> None:
+    from ui.audit_trail import steps
+    from ui.comparison import value as base_price
+    from ui.new_sectors import FIELDS, one
+    from v3_replay import sample
+
+    c = sample("REE")
+    db = SimpleNamespace(
+        symbol="PVD",
+        info={"floor": "HOSE"},
+        fy=2025,
+        book="INFRA",
+        asof=c.db.day,
+        decision=c.decision,
+        resolved=c.decision.shares,
+        latest_quarter=(2026, 3),
+        payout_history={2023: 20, 2024: 25, 2025: 30},
+    )
+    params = {FIELDS[k][0]: v for k, v in dict(ke=11, t=3, payout=payout, g=4, w=9, tax=20).items()}
+    with (
+        patch("ui.new_sectors.reports_for", return_value=c.db),
+        patch("ui.new_sectors.evaluate", side_effect=Block("CASH_DOMAIN")),
+    ):
+        row = one(db, params, "TTM", 14950)
+        assert row["models"]["DDM"] > 0 and (base_price(row) is not None) == official
+        assert "đ/cp" in steps(row)[-1]
+        db.payout_history = {2025: 40}
+        assert base_price(one(db, params, "TTM", 14950)) is None
+
+
+def test_plant_deposits() -> None:
+    from engines.financials import select_basis
+    from normalizer import D
+    from ui.audit_trail import steps
+
+    db = Frozen()
+    t = select_basis(
+        SimpleNamespace(
+            files=db.files, fy=2025, latest_quarter=(2026, 3), book="FCFF", symbol="HPG", asof=D
+        ),
+        "TTM",
+    )
+    q = value(t, "HPG")
+    m = q["metrics"]
+    assert m["bsa5"] == 39273855125563
+    with patch.dict(t.ttm_rows[2], bsa5=m["bsa5"] + 1000000):
+        other = value(t, "HPG")
+    assert other["bridge"] - q["bridge"] == 1000000
+    assert other["metrics"]["invested_capital_avg"] == m["invested_capital_avg"] - 500000
+    assert "bsa5" in str(steps(q))
+
+
+def test_holding_floor() -> None:
+    from engines.holding import holding
+    from test_formal import coverage_case
+
+    c = coverage_case("VIC")
+    plan = replace(c.plan, ke=0.1406, pb_history=(1.5, 2.0, 2.6, 3.0, 5.0))
+    result = holding(replace(c, plan=plan))
+    assert result.metrics["PB_ROE"] < 0.3 and result.metrics["PB"] == 2.6
+    for delta in [-10, 10]:
+        manual = holding(replace(c, plan=replace(plan, sotp_billion=delta)))
+        assert manual.values["SOTP"] == pytest.approx(
+            c.parent() * result.metrics["PB_ROE"] + delta * 1e9
+        )
+
+
+def test_scope_change() -> None:
+    from v3_replay import sample
+
+    c = sample("FPT")
+    assert c.db.scope_break(c.end)
+    assert not replace(c.db, annual_basis=True).scope_break(c.end)
+
+
+def test_auth_marker() -> None:
+    import secrets
+
+    from auth import device_marker, fingerprint
+    from device_cookie import issue, valid
+
+    password_hash = fingerprint(secrets.token_urlsafe())
+    token = issue(password_hash)
+    marker = device_marker(token)
+    assert marker == device_marker(issue(password_hash, token.split(".")[1]))
+    assert marker != password_hash.hex() and not valid(marker, password_hash)
+    assert not valid(token, fingerprint(secrets.token_urlsafe()))
+
+
+def test_auth_url_requires_device(monkeypatch: pytest.MonkeyPatch) -> None:
+    import secrets
+
+    import auth
+    from device_cookie import issue
+
+    password = secrets.token_urlsafe()
+    monkeypatch.setattr(auth, "password", lambda: password)
+    token = issue(auth.fingerprint(password))
+    marker = auth.device_marker(token)
+
+    def open_app(saved: str) -> AppTest:
+        with patch("device_cookie.restore_device", return_value=saved):
+            app = AppTest.from_string(
+                "from auth import require_login\nimport streamlit as st\nrequire_login()\nst.success('OK')",
+                default_timeout=15,
+            )
+            app.query_params["auth"] = marker
+            return app.run()
+
+    first = open_app(token)
+    assert not first.exception and first.success and first.query_params["auth"] == marker
+    assert open_app(token).success
+    assert not open_app("").success
+    monkeypatch.setattr(auth, "password", secrets.token_urlsafe)
+    assert not open_app(token).success
+
+
+def test_pb_year_validation() -> None:
+    import json
+    from datetime import date
+
+    from sector_rates import historical_pb
+
+    rows = [
+        dict(code="VIC", ratioCode="PRICE_TO_BOOK", reportDate=str(date(y, m, d)), value=y - 2019)
+        for y in range(2021, 2026)
+        for m in range(1, 13)
+        for d in range(1, 16)
+    ]
+    feed = SimpleNamespace(get=lambda *_: json.dumps(dict(data=rows)))
+    db = SimpleNamespace(symbol="VIC", asof=date(2026, 12, 25), fy=2025)
+    assert historical_pb(feed, db) == {y: y - 2019 for y in range(2021, 2026)}
+    rows.append(rows[0])
+    with pytest.raises(Block):
+        historical_pb(feed, db)
+    del rows[:180]
+    with pytest.raises(Block):
+        historical_pb(feed, db)

@@ -27,6 +27,30 @@ def reports_for(db: Any, annual: bool = False) -> Reports:
     )
 
 
+def historical_pb(feed: Any, db: Any) -> dict[int, float]:
+    s = db.symbol
+    url = VND + f"ratios?q=code:{s}~ratioCode:PRICE_TO_BOOK&sort=reportDate:desc&size=2000"
+    rows = json.loads(feed.get(s + ":pb5", url, 86400))["data"]
+    buckets: dict[int, dict[date, float]] = {y: {} for y in range(db.fy - 4, db.fy + 1)}
+    for row in rows:
+        d = date.fromisoformat(row["reportDate"])
+        if d > db.asof or d.year not in buckets:
+            continue
+        check(
+            row["code"] == s and row["ratioCode"] == "PRICE_TO_BOOK" and d not in buckets[d.year],
+            "PB_ID",
+        )
+        if row.get("value") is not None:
+            value = field(row, "value")
+            if value > 0:
+                buckets[d.year][d] = value
+    check(
+        all(len(days) >= 150 and len({d.month for d in days}) >= 10 for days in buckets.values()),
+        "PB_HISTORY",
+    )
+    return {year: median(days.values()) for year, days in buckets.items()}
+
+
 def payouts(feed: Any, db: Any) -> dict[int, float]:
     s = db.symbol
     url = (
@@ -121,6 +145,13 @@ def propose(feed: Any, db: Any) -> dict[str, tuple[float, str]]:
         "ke": (12.0, "Thiếu 80 cặp tuần hợp lệ · dự phòng"),
         "t": (2.75, "Trung điểm vùng tăng trưởng dài hạn 2,5–3%"),
     }
+    if branch == "HOLDING":
+        db.pb_history = {}
+        if not feed.demo:
+            try:
+                db.pb_history = historical_pb(feed, db)
+            except ERRORS:
+                pass
     has_beta = False
     try:
         info = history(feed, s, db.asof)
@@ -136,6 +167,7 @@ def propose(feed: Any, db: Any) -> dict[str, tuple[float, str]]:
     if branch in ("INSURER", "INFRA"):
         try:
             values = payouts(feed, db)
+            db.payout_history = values
             mid = median(values.values())
             years = " · ".join(f"{year} {v:.1f}%" for year, v in values.items())
             result["payout"] = (

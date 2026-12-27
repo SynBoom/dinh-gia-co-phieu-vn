@@ -127,16 +127,24 @@ def test_six_in_browser(tmp_path: Path) -> None:
                 )
                 panel.locator(".st-key-sector_pick_MBB_Vietcap button").click()
                 expect(panel.locator("input[type=number]")).to_have_value("234567891")
-                assert secret not in page.url and "?" not in page.url
+                assert secret not in page.url and "?auth=" in page.url
+                remembered = page.url
                 page.reload()
                 expect(page.locator(".co")).to_contain_text("VIC", timeout=20000)
+                assert page.url == remembered
+                page.context.clear_cookies()
+                page.reload()
+                expect(page.locator(".co")).to_contain_text("VIC", timeout=20000)
+                assert page.url == remembered
                 other = browser.new_page()
-                other.goto(url)
+                other.goto(remembered)
                 expect(other.get_by_label("Mật khẩu", exact=True)).to_be_visible()
                 page.get_by_role("button", name="Đăng xuất khỏi thiết bị").click()
                 expect(page.get_by_label("Mật khẩu", exact=True)).to_be_visible()
                 page.wait_for_function("!document.cookie.includes('vn_intrinsic_device=')")
                 page.reload()
+                expect(page.get_by_label("Mật khẩu", exact=True)).to_be_visible()
+                page.goto(remembered)
                 expect(page.get_by_label("Mật khẩu", exact=True)).to_be_visible()
                 browser.close()
         finally:

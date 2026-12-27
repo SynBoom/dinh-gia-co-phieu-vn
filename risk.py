@@ -135,18 +135,22 @@ def adjusted(
     for r in prices:
         try:
             d = date.fromisoformat(r["date"])
-            if r["code"] != s or r["floor"] != getattr(feed, "floor", "HOSE"):
+            if r["code"] != s:
                 continue
             if (
                 r["low"] <= r["close"] <= r["high"]
                 and r["low"] > 0
                 and num(r["adClose"], "adClose") > 0
             ):
-                check(d not in stock, "Trùng ngày giá")
-                stock[d] = r["adClose"]
+                close = r["adClose"]
+            else:
+                continue
         except (KeyError, TypeError, ValueError):
             if feed.demo:
                 raise
+            continue
+        check(d not in stock, "Trùng ngày giá")
+        stock[d] = close
     if feed.demo:
         return stock
     trace = feed.meta.setdefault(s + ":fields", {})

@@ -57,8 +57,7 @@ def test_price_and_scan(tmp_path: Path, exchange: str, s: str) -> None:
     assert db.info["floor"] == exchange
     assert raw(db, s, str(db.asof)) > 0
     db.info["floor"] = "HOSE"
-    with pytest.raises(Block):
-        raw(db, s, str(db.asof))
+    assert raw(db, s, str(db.asof)) > 0
     _, rows = scan(f, [s, "HPG"], 0, 0)
     result = {r["Mã"]: r for r in rows}
     assert result["HPG"]["Trạng thái"] == "Ngoài sàn đã chọn"

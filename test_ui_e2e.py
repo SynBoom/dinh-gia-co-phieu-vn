@@ -123,6 +123,11 @@ class BrowserTest(unittest.TestCase):
                     expect(page.locator(".st-key-comparison_FY")).to_have_count(1)
 
             def check_save() -> None:
+                expect(
+                    page.get_by_text(
+                        "Soi chi tiết từng bước tính toán (Kiểm chứng công thức)", exact=True
+                    )
+                ).to_be_visible()
                 restore = page.get_by_role("button", name="Dùng lại số đề xuất", exact=True)
                 save = page.get_by_role("button", name="Lưu phân tích", exact=True)
                 expect(save).to_be_visible()
@@ -444,8 +449,13 @@ class BrowserTest(unittest.TestCase):
                     page.locator(".st-key-sector_v3_ACV_payout").get_by_role("slider").press(
                         "PageUp"
                     )
-                    expect(page.get_by_role("button", name="Lưu phân tích")).to_be_enabled()
-                    expect(page.locator(".st-key-price_position")).to_contain_text("Giá hiện tại")
+                    expect(page.locator(".st-key-comparison_TTM")).to_contain_text(
+                        "Tham chiếu cổ tức minh họa"
+                    )
+                    expect(page.get_by_role("button", name="Lưu phân tích")).to_be_disabled()
+                    expect(page.locator(".st-key-price_position")).to_contain_text(
+                        "Chưa thể so sánh"
+                    )
                 if code == "VEA":
                     expect(
                         page.get_by_text("Lợi nhuận hoạt động không dương", exact=False).first

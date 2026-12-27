@@ -56,11 +56,27 @@ def select_basis(source: Any, requested: str) -> Any:
     except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError, IndexError) as exc:
         db.basis_error = str(exc) if isinstance(exc, Block) else "Dữ liệu quý không hợp lệ"
         return db
+    if q == 3:
+        from v3_data import Reports
+
+        rows = {k: db.files[db.symbol + "_" + k + ".json"]["data"] for k in ("IS", "CF")}
+        if Reports(db.symbol, db.asof, rows).scope_break(end):
+            db.period_warnings.append(
+                "Thay đổi phạm vi hợp nhất trong kỳ TTM — nên đối chiếu thêm cơ sở BCTC Năm kiểm toán (FY) · Dấu hiệu thống kê, có thể do mùa vụ."
+            )
     db.ttm_rows = (inc, cf, bs, prior)
     db.period_end = end
     db.period_label = f"TTM Q{q}/{y}"
     db.basis = "TTM"
     return db
+
+
+def deposits(row: dict[str, Any]) -> float | None:
+    if row.get("bsa5") is None:
+        return None
+    v = field(row, "bsa5")
+    check(v >= 0, "DEPOSIT_SIGN")
+    return v
 
 
 def inputs(db: Any, s: str, maintenance_da: float = 1.0) -> dict[str, Any]:
@@ -74,6 +90,13 @@ def inputs(db: Any, s: str, maintenance_da: float = 1.0) -> dict[str, Any]:
     else:
         inc, cf, bs = [annual(db, s, k, year) for k in ("IS", "CF", "BS")]
         prior = annual(db, s, "BS", year - 1)
+
+    firm = getattr(db, "book", BOOKS.get(s)) == "FCFF"
+    funds = deposits(bs) if firm else None
+    old = deposits(prior) if firm else None
+    extra: dict[str, Any] = {}
+    if funds is not None:
+        extra.update(bsa5=funds, bsa2=field(bs, "bsa2"))
 
     def ic(b: dict[str, Any]) -> float:
         return field(b, "bsa78") + field(b, "bsa56") + field(b, "bsa71") - field(b, "bsa2")
@@ -91,11 +114,17 @@ def inputs(db: Any, s: str, maintenance_da: float = 1.0) -> dict[str, Any]:
     da = field(cf, "cfa2")
     debt = field(bs, "bsa56") + field(bs, "bsa71")
     cash = field(bs, "bsa2")
+    if funds is not None:
+        check(cash >= 0, "CASH_SIGN")
+        cash += funds
     nci = field(bs, "bsa210")
     ni = field(inc, "isa20")
     parent = field(inc, "isa22")
     net_debt_issued = sum(field(cf, k) for k in ("cfa29", "cfa30", "cfa31"))
     investment = (ic(prior) + ic(bs)) / 2
+    if funds is not None and old is not None:
+        investment -= (old + funds) / 2
+        extra["prior_bsa5"] = old
     inventory = (field(prior, "bsa15") + field(bs, "bsa15")) / 2
     check(
         min(sales, investment, inventory, da) > 0 and min(cash, nci, debt) >= 0, "INVALID_BALANCE"
@@ -103,6 +132,7 @@ def inputs(db: Any, s: str, maintenance_da: float = 1.0) -> dict[str, Any]:
     nopat = ebit * (1 - TAX)
     maintenance = da * maintenance_da
     return dict(
+        **extra,
         isa8=i,
         cfa18=cfo,
         cfa19=capex,

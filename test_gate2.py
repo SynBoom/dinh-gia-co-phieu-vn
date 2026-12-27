@@ -206,7 +206,8 @@ class Gate(unittest.TestCase):
     def test_firm(self):
         x = value(self.db, "HPG")
         self.assertEqual(
-            x["bridge"], 8300890304205 - 64694957245143 - 27479194057074 - 2039012776403
+            x["bridge"],
+            8300890304205 + 19484412761405 - 64694957245143 - 27479194057074 - 2039012776403,
         )
         self.assertGreater(x["metrics"]["ROIC"], 0)
 

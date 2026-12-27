@@ -116,3 +116,14 @@ P2 V2 đã được duyệt. Mở giao diện và hợp đồng phản biện V2
 - Giá cần hai nguồn cùng phiên, đóng cửa nằm trong khoảng thấp nhất đến cao nhất. Không bỏ qua mâu thuẫn. Chỉ ghép lịch sử giá điều chỉnh khi kiểm tra được cùng cơ sở. Không dùng giá tức thời thiếu ngày làm giá đóng cửa.
 - IS, BS, CF trực tuyến là một bộ cùng nhà cung cấp, có năm chung hợp lệ. Chuyển cả bộ từ Vietcap sang VNDIRECT rồi CafeF. Không trộn bảng hay điền chỉ tiêu lẻ giữa các nguồn.
 - Cổ phiếu vẫn phải có hai phiếu độc lập. Ưu tiên nhóm khớp tổng lưu hành được thuyết minh gồm phổ thông và ưu đãi khi công bố đã có hiệu lực. Không coi tài liệu là một phiếu, không chọn số lớn nhất theo cảm tính. Kiểm tra lại khi có phát hành hay chuyển đổi. Giữ nguyên mẫu Windows cũ.
+
+## Sau kiểm toán 71 mã · ưu tiên hơn quy tắc lịch sử
+
+1. Ghép giá và lịch sử điều chỉnh theo mã và phiên, độc lập với đổi nhãn sàn. Giữ nguyên kiểm tra trùng, phiên có giao dịch, hai nguồn, đơn vị và khoảng giá. Sàn danh mục dùng cho lọc và đường dẫn.
+2. DDM thay thế chỉ được làm Cơ sở cho INFRA khi FCFF không dương, D1 dương, tỷ lệ chọn và trung vị chi trả trong 5 FY đạt 20–100%, ít nhất ba năm trong khoảng này. Nếu không, chỉ ghi tham chiếu, không sinh kịch bản, lưu giá chính, so giá hay tính tăng trưởng từ DDM đó. Không đổi luật bảo hiểm.
+3. FCFF sản xuất cộng một lần bsa2 và bsa5, trừ nợ và NCI. Loại bsa5 đầu và cuối kỳ khỏi vốn đầu tư, tính nhất quán ROIC và g. Không cộng thêm tài khoản con. Thiếu phải nêu rõ. Bán lẻ giữ cầu nối 0.
+4. TTM quý III năm lịch có doanh thu bình quân quý lệch ít nhất 30% và CFO/doanh thu lệch ít nhất 15 điểm phần trăm so với quý IV trước thì cảnh báo phạm vi hợp nhất. Không tự viết lại số kế toán.
+5. HOLDING khi điều chỉnh bằng 0 áp sàn P/B trung vị của các mức P/B đại diện cho 5 năm hợp lệ từ VNDIRECT. Thiếu năm thì công khai giới hạn. Điều chỉnh thủ công có dấu tắt sàn, chỉ cộng một lần vào giá trị theo ROE.
+6. Mọi nhánh dùng cùng khung kiểm chứng ngay sau cặp TTM và FY. Chỉ trình bày công thức thực dùng. Ghi nhớ thiết bị bằng chứng thực đã ký. Tham số auth chỉ chứa SHA-256 của nonce công khai, không đủ để đăng nhập. Kiểm thử F5, mất cookie, chép URL sang thiết bị mới, đổi mật khẩu và đăng xuất.
+
+Giữ nguyên ZIP, hash 36 ca cũ và bản phản biện cũ. Khi tái hiện hợp đồng trước bsa5 phải kiểm tra song song chênh lệch chính xác trên đường tính mới. Replay cũ phải từ chối đầu vào đã thay đổi.

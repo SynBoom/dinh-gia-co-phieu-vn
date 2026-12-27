@@ -143,6 +143,29 @@ class Reports:
             for a in self.rows[k]["years"]
         )
 
+    def scope_break(self, end: date) -> bool:
+        if self.annual_basis or self.close != 12 or end.month != 9:
+            return False
+
+        def split(section: str, key: str) -> tuple[float, float]:
+            last = end.year - 1
+
+            def nine(year: int) -> float:
+                return sum(field(self.get(section, year, q), key) for q in (1, 2, 3))
+
+            return field(self.get(section, last), key) - nine(last), nine(end.year)
+
+        try:
+            q_sales, sales = split("IS", "isa3")
+            q_cash, cash = split("CF", "cfa18")
+            return (
+                min(sales, q_sales) > 0
+                and abs(sales / (3 * q_sales) - 1) >= 0.30
+                and abs(q_cash / q_sales - cash / sales) >= 0.15
+            )
+        except (ValueError, KeyError, TypeError, ArithmeticError):
+            return False
+
     def flow(self, k: str, key: str, end: date, flags: set[str]) -> float:
         check(k in ("IS", "CF"), "FLOW_ONLY")
         fiscal(end, self.close)

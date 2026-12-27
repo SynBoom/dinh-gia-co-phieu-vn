@@ -27,7 +27,17 @@ def operating(c: Case, branch: str) -> Result:
     fcff = cfo + capex - interest * (1 - tax) + adjustment
     bridge = cash - short - long - nci
     years = 10 if branch == "INFRA" else 5
-    m = {"FCFF": fcff, "bridge": bridge, "years": years, "CFO": cfo}
+    m = {
+        "cash": cash,
+        "debt": short + long,
+        "NCI": nci,
+        "interest": interest,
+        "capex": capex,
+        "FCFF": fcff,
+        "bridge": bridge,
+        "years": years,
+        "CFO": cfo,
+    }
     if delta:
         m["margin_adjustment"] = adjustment
     if branch == "BUILD":
@@ -91,7 +101,13 @@ def infrastructure(c: Case) -> Result:
     return c.finish(
         "FCFF",
         valuations,
-        dict(cycle, FCFF=cycle["core"]),
+        dict(
+            cycle,
+            FCFF=cycle["core"],
+            cash=c.bs("bsa2"),
+            debt=c.bs("bsa56") + c.bs("bsa71"),
+            NCI=c.bs("bsa210"),
+        ),
         {"FCFF chuẩn hóa 5 năm · nợ vay và thuê tài chính đã gộp"},
     )
 

@@ -94,6 +94,9 @@ class FinalTests(unittest.TestCase):
 
     def test_replay_is_not_live(self):
         events = json.loads((analyst.ROOT / "replay/events.json").read_bytes())
-        r = analyst.review(self.q, events, analyst.Replay())
+        self.assertEqual(analyst.review(self.q, events, analyst.Replay())["mode"], "quant_only")
+        with patch("engines.financials.deposits", return_value=None):
+            legacy = value(self.db, "HPG")
+        r = analyst.review(legacy, events, analyst.Replay())
         self.assertEqual(r["mode"], "reviewed")
         self.assertEqual(r["ai_flags"], [])

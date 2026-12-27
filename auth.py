@@ -71,29 +71,61 @@ def revalidate() -> None:
         st.rerun()
 
 
+def device_marker(token: str) -> str:
+    return fingerprint(token.split(".")[1]).hex()
+
+
 def require_login() -> None:
     secret = password()
     version = fingerprint(secret)
     state = st.session_state
+    token = st.context.cookies.get(COOKIE, "")
+    marker = st.query_params.get("auth", "")
+    if (
+        secret
+        and marker
+        and not state.get("forgot_device")
+        and "auth_version" not in state
+        and not valid(token, version)
+    ):
+        from device_cookie import restore_device
+
+        saved = restore_device() if not state.get("restore_failed") else ""
+        if saved:
+            state.restore_failed = True
+        if valid(saved, version) and hmac.compare_digest(
+            device_marker(saved).encode(), marker.encode()
+        ):
+            token = saved
     if (
         secret
         and "auth_version" not in state
         and not state.get("forgot_device")
-        and valid(st.context.cookies.get(COOKIE, ""), version)
+        and valid(token, version)
     ):
         state.auth_version = version
         state.issue_cookie = True
+        state.device_nonce = token.split(".")[1]
     if "auth_version" in state:
         if secret and hmac.compare_digest(state.auth_version, version):
             if state.pop("issue_cookie", False):
-                write_cookie(issue(version))
+                signed = issue(version, state.pop("device_nonce", None))
+                state.device_marker = device_marker(signed)
+                write_cookie(signed)
+            if state.get("device_marker") and marker != state.device_marker:
+                st.query_params["auth"] = state.device_marker
             if st.sidebar.button("Đăng xuất khỏi thiết bị", key="forget_device"):
+                if "auth" in st.query_params:
+                    del st.query_params["auth"]
                 state.clear()
                 state.forgot_device = True
                 st.rerun()
             revalidate()
             return
         state.clear()
+        state.forgot_device = True
+    if state.get("forgot_device") and "auth" in st.query_params:
+        del st.query_params["auth"]
     if not secret:
         st.error(
             "Ứng dụng đang khóa. Chủ ứng dụng cần cấu hình APP_PASSWORD trong Secrets hoặc .env."
@@ -113,6 +145,8 @@ def require_login() -> None:
     elif submit:
         if gate.submit(version, entry):
             state.pop("forgot_device", None)
+            if not remember and "auth" in st.query_params:
+                del st.query_params["auth"]
             state.issue_cookie = remember
             state.auth_version = version
             st.rerun()

@@ -144,3 +144,33 @@ Hypothesis sinh 500 bộ tham số dùng chung cho từng nhánh trong mỗi l�
 3. Khi API lỗi 403/503 hoặc trả rỗng, kiểm tra sources.Feed.reports, assemble, alternative. Cả IS, BS và CF phải cùng nhà cung cấp có năm chung, ưu tiên Vietcap → VNDIRECT → CafeF. Bộ Windows ngân hàng cũ chỉ có IS và BS được giữ riêng để tái hiện. Không lấp chỉ tiêu kế toán bằng nguồn khác.
 4. Đối chiếu share_votes và share_sources.DISCLOSURES. [BCTC riêng MSN quý III công bố 22/10/2026, trang 29](https://staticfile.hsx.vn/Uploads/UploadDocuments/2506950/20261022%20-%20MSN%20-%20Bao%20cao%20tai%20chinh%20rieng%20le%20Q3.2026%20-%20signed.pdf#page=29) ghi 1.460.374.611 CP phổ thông và 74.576.470 CP ưu đãi. Chỉ ưu tiên tổng khi có nguồn trả đúng tổng và một phiếu độc lập nữa khớp trong ngưỡng. Không cộng thêm vào số nguồn đã báo. Vốn hóa dùng thị giá phổ thông là số quy đổi. Khi phát hành, chuyển đổi hoặc thêm mã, kiểm tra mục cổ phiếu lưu thông, ngày công bố, cập nhật bằng chứng và kiểm thử trước/sau ngày đó. Nếu chỉ có một phiếu thì vẫn giữ khóa.
 5. Chạy `python -m pytest -q test_coalescing.py test_report_backup.py test_market_browser.py`, sau đó `python quality.py` trên nguồn và bản giải nén sạch. Tái hiện lỗi từng trường và lỗi giữa chừng khi đang tải BCTC. Không cập nhật checksum để bỏ qua lỗi.
+
+## Bảo trì sau kiểm toán 71 mã
+
+### 1. Chuyển sàn và ngày giao dịch
+
+Kiểm tra company_profile.quotes, normalizer.raw, risk.adjusted và sources.Feed.detail. Đối chiếu mã và ngày. Ví dụ PVS có danh mục mới HOSE và lịch sử HNX, lấy phiên cuối có khớp lệnh. Không mang giá phiên sau về phiên trước. Vẫn phải từ chối giá sai mã, trùng ngày, khác phiên, sai biên hoặc thiếu kiểm chứng độc lập. Beta dùng adClose, vốn hóa dùng close.
+
+### 2. Cổ tức hạ tầng
+
+sector_rates.payouts dùng P/E nhân lợi suất tiền mặt cùng ngày tháng 12 để ước tính phần trăm chi trả. Đây là chỉ báo thay thế, cần đọc nghị quyết khi có chi trả bất thường. engines/v3_common.sustainable xét năm FY gần nhất và bốn năm trước. Tỷ lệ người dùng chọn, trung vị lịch sử và ít nhất 3 năm riêng biệt phải nằm trong đoạn 20–100%. Năm thiếu không bỏ phiếu. Khi FCFF không dương và có D1, ui/new_sectors.one tách kết quả không đạt thành minh họa. PVD, POW và VSC không được có giá chính từ nhánh này. ACV thiếu D1 vẫn có thể xem chuẩn hóa. Không áp quy tắc này cho BVH.
+
+### 3. Tiền và vốn đầu tư sản xuất
+
+Đối chiếu bsa5 với tổng đầu tư tài chính ngắn hạn, VNDIRECT 11200 và CafeF 120. Không cộng thêm bsa6 hoặc một khoản tiền gửi đã nằm trong tổng. Kiểm tra cả ngày đầu và cuối kỳ. Vốn đầu tư từng kỳ bằng vốn chủ hợp nhất cộng vay ngắn và dài hạn rồi trừ tiền và bsa5. ROIC dùng NOPAT chia bình quân hai số dư. Nếu thiếu một đầu kỳ, ROIC trên thẻ giữ cách tính tiền mặt cũ và cần kiểm tra lại dữ liệu. Cầu nối vẫn dùng số cuối kỳ khi có. Nếu thiếu bsa5 cuối kỳ, giao diện nêu rõ giới hạn. Khi tiền gửi bị cầm cố, phục vụ hoạt động hoặc có rủi ro giảm giá, đây chỉ là giả định toàn bộ có thể quy đổi. Không coi phần cộng vào là chắc chắn thu hồi được.
+
+### 4. Cảnh báo phạm vi hợp nhất
+
+v3_data.Reports.scope_break lấy quý IV bằng FY trước trừ ba quý đầu cùng năm. So bình quân doanh thu 9 tháng mới với quý IV và so CFO/doanh thu của hai giai đoạn. Ngưỡng đồng thời là 30% tương đối và 0,15 tuyệt đối. Chỉ áp dụng khi đủ số liệu, doanh thu dương và năm tài chính kết thúc tháng 12. Trường hợp FPT cần đọc thuyết minh thay đổi phương pháp hợp nhất. Tính mùa vụ cũng có thể kích hoạt cảnh báo. Không dùng cảnh báo để tự sửa dòng tiền hay kết luận chắc chắn phạm vi đã thay đổi.
+
+### 5. Sàn tham chiếu tập đoàn
+
+Truy vấn VNDIRECT v4/ratios với ratioCode PRICE_TO_BOOK, sắp ngày giảm dần, 2.000 bản ghi, cache một ngày. Chỉ nhận đúng mã, ngày duy nhất không sau ngày định giá, P/B dương. Mỗi năm từ FY−4 đến FY phải có ít nhất 150 phiên thuộc tối thiểu 10 tháng. Lấy trung vị mỗi năm rồi trung vị 5 mức để các năm có trọng số như nhau. Với SOTP bằng 0, nhân vốn mẹ với mức lớn hơn giữa P/B theo ROE và sàn. Thiếu lịch sử thì giữ công thức ROE và cảnh báo. SOTP khác 0 chỉ cộng chênh lệch ròng vào giá trị theo ROE. Không cộng thêm vốn hóa công ty con hoặc trừ thêm 20%. Sàn phản ánh định giá thị trường lịch sử, có thể duy trì mức đắt quá cao. Xem giá trước sàn khi ra quyết định.
+
+### 6. Kiểm chứng và ghi nhớ thiết bị
+
+Mở khung kiểm chứng ngay dưới hai thẻ để đọc số trước làm tròn của mô hình, kỳ và số cổ phiếu. DCF có dòng từng năm, TV và hiện giá. RI, P/B, RNAV, DDM không cần giả lập 5 năm FCFF. Kỳ bị khóa hiển thị lý do. Dấu âm giữ trong bảng kiểm chứng.
+
+Trên thiết bị riêng, chọn ghi nhớ rồi lưu dấu trang sau khi vào ứng dụng. auth trên URL là mã nhận diện từ nonce ngẫu nhiên. Bằng chứng đăng nhập có chữ ký HMAC nằm trong cookie và localStorage của cùng trình duyệt, hiệu lực 365 ngày và gia hạn khi khôi phục. Trên HTTPS cookie dùng Secure và Partitioned. Khi trình duyệt không gửi cookie, thành phần đọc localStorage đối chiếu với mã trên URL. Cả hai cơ chế đều cần bảo vệ trước mã JavaScript không tin cậy. Không ghi giá trị bằng chứng vào log, URL hoặc bản xuất. Đăng xuất xóa dữ liệu thiết bị. Nếu mất thiết bị, thay APP_PASSWORD bằng mật khẩu mới chưa từng dùng. Không thể khôi phục chỉ bằng link khi xóa toàn bộ dữ liệu, dùng vùng lưu trữ khác hoặc chặn lưu trữ.
+
+Khi đổi quy tắc, chạy python quality.py trên nguồn và bản sạch. Kiểm tra riêng test_philosophy_invariants.py, test_market_browser.py và test_ui_e2e.py. Khi ROIC thay đổi, gói phản biện cũ sai dấu vân tay phải bị từ chối. Không sửa các tệp chuẩn để ép khớp.

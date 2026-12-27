@@ -44,6 +44,12 @@ def normalized(
     bs = r.get("BS", end.year, 5 if r.annual_basis else end.month // 3)
     money, short, long, nci = (field(bs, k) for k in ("bsa2", "bsa56", "bsa71", "bsa210"))
     check(min(money, short, long, nci) >= 0, "BALANCE_SIGN")
+    if r.branch == "FCFF":
+        from engines.financials import deposits
+
+        extra = deposits(bs)
+        if extra is not None:
+            money += extra
     years = 10 if r.branch == "INFRA" else 5
     equity = num(pv(cash, wacc, g, terminal, years) + money - short - long - nci, "EQUITY")
     return dict(

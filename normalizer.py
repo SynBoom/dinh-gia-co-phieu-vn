@@ -133,10 +133,9 @@ def raw(db: Any, s: str, day: str) -> int:
     a = db.files[s + ("_ex.json" if ex else "_price.json")]["data"]
     b = db.files[s + ("_exc.json" if ex else "_cafe.json")]["Data"]["Data"]
     if hasattr(db, "field_sources") and not ex:
-        vnd = [
-            r for r in a if r["date"] == day and r["code"] == s and r["floor"] == db.info["floor"]
-        ]
+        vnd = [r for r in a if r["date"] == day and r["code"] == s]
         cafe = [r for r in b if r["Ngay"] == t.strftime("%d/%m/%Y") and r["Symbol"] == s]
+        check(len(vnd) <= 1 and len(cafe) <= 1, "Trùng phiên")
         lhs = tuple(vnd[0].get(k) for k in ("close", "low", "high")) if vnd else ()
         rhs = (
             tuple(cafe[0].get(k) for k in ("GiaDongCua", "GiaThapNhat", "GiaCaoNhat"))
@@ -170,13 +169,7 @@ def raw(db: Any, s: str, day: str) -> int:
         if any(vnd[0].get(k) in (None, "") for k in ("average", "nmValue", "nmVolume")):
             return pair(*lhs, *rhs)
     x = single(
-        [
-            r
-            for r in a
-            if r["date"] == day
-            and r["code"] == s
-            and r["floor"] == getattr(db, "info", {}).get("floor", "HOSE")
-        ],
+        [r for r in a if r["date"] == day and r["code"] == s],
         "PRICE_VNDIRECT",
     )
     y = single(
@@ -190,7 +183,7 @@ def raw(db: Any, s: str, day: str) -> int:
     check(n > 0, "PRICE_SCALE")
     avg = field(x, "average")
     traded = field(x, "nmValue") / n
-    tolerance = {"HOSE": 0.51, "HNX": 1.01, "UPCOM": 50.01}[x["floor"]]
+    tolerance = {"HOSE": 0.51, "HNX": 1.01, "UPCOM": 50.01}.get(x.get("floor"), 0.51)
     scale = 1 if x["close"] == 1000 * y["GiaDongCua"] else 1000
     check(avg > 0 and traded > 0, "PRICE_SCALE")
     if x["close"] != y["GiaDongCua"]:

@@ -100,7 +100,9 @@ class Integration(unittest.TestCase):
         day, rows = scan(self.feed, tickers, 5, 5000)
         stage = screen(self.feed, rows, day, 10)
         self.assertEqual({r["Mã"] for r in stage if r["Kết quả"] == "Ứng viên"}, set(tickers))
-        for s, ref in zip(tickers, [10590, 43089, 49969], strict=True):
+        for s, ref in zip(
+            tickers, [10590 + round(19484412761405 / 8442964520), 43089, 49969], strict=True
+        ):
             db = self.feed.detail(s)
             p = settings(db, 7.0, 11.0, 13.0, 0.0, 3.0)
             q = calculate(db, p)

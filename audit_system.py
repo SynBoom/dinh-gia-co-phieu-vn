@@ -115,6 +115,8 @@ def audit(online: bool = False, strict: bool = False) -> None:
                     )
             values = ["—", "—"]
             status = "Chờ xác nhận" if not getattr(db, "resolved", None) else "Khóa"
+            if any("Tham chiếu cổ tức minh họa" in i.value for i in app.info):
+                status = "DDM minh họa"
             if "Lưu phân tích" in buttons and not buttons["Lưu phân tích"].disabled:
                 buttons["Lưu phân tích"].click().run()
                 detail = Store().history(symbol, mode)[0]["detail"]

@@ -2,6 +2,7 @@ from typing import Any
 
 import streamlit as st
 
+from ui.audit_trail import audit
 from ui.auto import chart_button
 from ui.common import fmt, pc
 
@@ -27,7 +28,12 @@ def compare(pair: dict[str, Any], symbol: str | None = None, header: bool = True
             )
             per = value(row)
             d = row.get("detail", {})
-            if per is None:
+            if row.get("illustrative"):
+                st.info("Tham chiếu cổ tức minh họa · " + fmt(row["models"]["DDM"]) + " đ/cp")
+                st.caption(
+                    "Không đưa vào Cơ sở. Cần tỷ lệ chọn và trung vị cùng ít nhất 3/5 năm chi trả từ 20%."
+                )
+            elif per is None:
                 st.metric("Vốn chủ ước tính · tỷ đồng", fmt(d.get("ri", d.get("equity")) / 1e9))
                 st.caption("Chờ xác nhận cổ phiếu")
             else:
@@ -36,7 +42,8 @@ def compare(pair: dict[str, Any], symbol: str | None = None, header: bool = True
                     st.warning("Âm vốn chủ theo dòng tiền")
             m = row["metrics"]
             if row.get("v3"):
-                st.write(row["model_label"])
+                if not row.get("illustrative"):
+                    st.write(row["model_label"])
                 st.caption(row["summary"])
             elif d:
                 st.write(f"ROE thực tế {pc(m['ROE'])} · P/B {d['pb']:.2f} lần")
@@ -58,6 +65,17 @@ def compare(pair: dict[str, Any], symbol: str | None = None, header: bool = True
                     )
                 )
             else:
+                if row.get("method") == "FCFF":
+                    if "bsa5" in m:
+                        st.caption(
+                            "Đã cộng toàn bộ bsa5 "
+                            + fmt(m["bsa5"] / 1e9)
+                            + " tỷ đ vào tiền. Kiểm tra tiền bị hạn chế hoặc cầm cố."
+                        )
+                        if "prior_bsa5" not in m:
+                            st.warning("Thiếu bsa5 đầu kỳ, ROIC giữ cơ sở tiền mặt.")
+                    else:
+                        st.caption("Thiếu bsa5, cầu nối chỉ dùng tiền và tương đương tiền.")
                 st.write("Doanh thu " + fmt(m["sales"] / 1e9) + " tỷ đ")
                 st.caption(
                     f"LNST mẹ {fmt(m['parent_NI'] / 1e9)} tỷ đ · {row['method']} {fmt(m[row['method'] + '_' + key] / 1e9)} tỷ đ"
@@ -82,3 +100,4 @@ def compare(pair: dict[str, Any], symbol: str | None = None, header: bool = True
         st.caption(
             f"TTM so với FY {a / b - 1:+.2%} · cùng số cổ phiếu tại phiên giá. Hai kỳ có thể trùng tháng, đây là chênh lệch định giá."
         )
+    audit(pair)

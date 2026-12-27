@@ -18,6 +18,7 @@ class Plan:
     conversion_floor: float = 0.8
     margin_delta: float = 0.0
     sotp_billion: float = 0.0
+    pb_history: tuple[float, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -92,6 +93,17 @@ class Case:
             metrics,
             tuple(sorted(flags)),
         )
+
+
+def sustainable(payout: float, history: dict[int, float], fy: int) -> bool:
+    from statistics import median
+
+    values = [v for y, v in history.items() if fy - 4 <= y <= fy]
+    return (
+        20 <= payout <= 100
+        and sum(20 <= v <= 100 for v in values) >= 3
+        and 20 <= median(values) <= 100
+    )
 
 
 def ddm(p: Plan) -> float:

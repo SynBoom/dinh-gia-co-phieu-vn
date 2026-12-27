@@ -13,7 +13,8 @@ class Manufacturing:
         return base
 
     def bridge(self, metrics: dict[str, Any]) -> float:
-        adjustment: float = metrics["cash"] - metrics["debt"] - metrics["NCI"]
+        liquid = metrics["bsa2"] + metrics["bsa5"] if "bsa5" in metrics else metrics["cash"]
+        adjustment: float = liquid - metrics["debt"] - metrics["NCI"]
         return adjustment
 
     def discount(self, case: Case) -> float:

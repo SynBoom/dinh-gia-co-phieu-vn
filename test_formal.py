@@ -122,7 +122,7 @@ def test_all_engines(rate: int, term: int, growth: int, adjust: int, cash: int) 
     for s, rate_used in (("HPG", k), ("MWG", k + 0.01)):
         q = value(V1(), s, scenarios)
         m = q["metrics"]
-        expected = m["cash"] - m["debt"] - m["NCI"] if s == "HPG" else 0
+        expected = m["bsa2"] + m["bsa5"] - m["debt"] - m["NCI"] if s == "HPG" else 0
         assert q["bridge"] == expected
         row = q["scenarios"][1]
         assert row["rate"] == rate_used and row["equity"] == row["pv"] + expected

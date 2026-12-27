@@ -65,7 +65,7 @@ def test_cycle(feed: Feed, s: str) -> None:
         assert cycle(d, p | {"Δ biên": 1.0}) == c
         if s == "NKG":
             assert c["core"] / 1e9 == pytest.approx(154.177, abs=0.001)
-            assert c["equity"] / 1e9 == pytest.approx(-5310.767, abs=0.001)
+            assert c["equity"] / 1e9 == pytest.approx(-5310.767 + 2460563413819 / 1e9, abs=0.001)
 
 
 def test_missing(feed: Feed) -> None:

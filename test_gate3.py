@@ -21,7 +21,8 @@ class Reviewer(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         db = Frozen()
-        cls.h = value(db, "HPG")
+        with patch("engines.financials.deposits", return_value=None):
+            cls.h = value(db, "HPG")
         cls.m = value(db, "MWG")
         cls.p = value(db, "PNJ")
         cls.events = json.loads((ROOT / "replay/events.json").read_text(encoding="utf8"))

@@ -1,7 +1,7 @@
 from statistics import median
 from typing import Any
 
-from engines.financials import inputs, select_basis
+from engines.financials import deposits, inputs, select_basis
 from funnel import calculate
 from normalizer import annual, check, field, market
 from risk import history
@@ -71,7 +71,11 @@ def fundamentals(db: Any) -> dict[str, Any]:
 
     def capital(y: int) -> float:
         row = annual(db, s, "BS", y)
-        return field(row, "bsa78") + field(row, "bsa56") + field(row, "bsa71") - field(row, "bsa2")
+        liquid = field(row, "bsa2")
+        deposit = deposits(row)
+        if deposit is not None:
+            liquid += deposit
+        return field(row, "bsa78") + field(row, "bsa56") + field(row, "bsa71") - liquid
 
     def roic(y: int) -> float:
         base = (capital(y) + capital(y - 1)) / 2

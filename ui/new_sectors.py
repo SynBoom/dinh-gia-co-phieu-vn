@@ -6,7 +6,7 @@ from typing import Any
 import streamlit as st
 
 from cloud_session import private_store
-from engines.v3_common import Case, Plan, ddm
+from engines.v3_common import Case, Plan, ddm, sustainable
 from engines.v3_registry import evaluate
 from funnel import liquidity
 from normalizer import Block, check, raw
@@ -93,7 +93,9 @@ def controls(db: Any) -> dict[str, float]:
             guide["label"], value=0.0, key="sector_sotp_" + db.symbol
         )
         st.caption(guide["help"])
-        st.caption("Chỉ nhập phần ròng sau thuế thuộc cổ đông mẹ. Có thể âm.")
+        st.caption(
+            "Chỉ nhập phần ròng sau thuế thuộc cổ đông mẹ. Có thể âm. Khi để 0, dùng sàn P/B lịch sử nếu đủ 5 năm. Nhập khác 0 sẽ tắt sàn và cộng chênh lệch vào giá trị theo ROE."
+        )
     st.button("Dùng lại số đề xuất", on_click=restore, args=(scope, reset), width="stretch")
     return values
 
@@ -112,7 +114,14 @@ def one(db: Any, params: dict[str, float], basis: str, price: int) -> dict[str, 
         y, q = db.latest_quarter
         end = date(y, q * 3, monthrange(y, q * 3)[1])
     alerts: set[str] = set()
+    if db.book in ("TECH", "BUILD", "INFRA", "HOLDING") and reports.scope_break(end):
+        alerts.add(
+            "Thay đổi phạm vi hợp nhất trong kỳ TTM — nên đối chiếu thêm cơ sở BCTC Năm kiểm toán (FY) · Dấu hiệu thống kê, có thể do mùa vụ."
+        )
     d1 = None
+    income = 0.0
+    payout = 0.0
+    illustrative = False
     if db.book in ("INSURER", "INFRA"):
         payout = params["Tỷ lệ lợi nhuận dự kiến trả cổ tức (%)"] / 100
         income = reports.flow("IS", "isa22", end, alerts)
@@ -126,6 +135,7 @@ def one(db: Any, params: dict[str, float], basis: str, price: int) -> dict[str, 
         params.get("Thuế suất (%)", 20) / 100,
         d1,
         sotp_billion=next((v for k, v in params.items() if "(SOTP," in k), 0.0),
+        pb_history=tuple(getattr(db, "pb_history", {}).values()),
         margin_delta=params.get("Δ biên hoạt động (điểm %)", 0) / 100,
     )
     case = Case(reports, end, db.decision, p)
@@ -138,21 +148,28 @@ def one(db: Any, params: dict[str, float], basis: str, price: int) -> dict[str, 
             or d1 is None
         ):
             raise
+        illustrative = not sustainable(payout * 100, getattr(db, "payout_history", {}), db.fy)
         result = case.finish(
             "DDM",
             {"DDM": ddm(p)},
             {},
-            {"FCFF âm hoặc bằng 0. Chỉ minh họa DDM theo giả định cổ tức."},
+            {
+                "FCFF không dương. DDM chỉ minh họa vì tỷ lệ chọn hoặc lịch sử chi tiền mặt ít nhất 3 trong 5 năm chưa đạt 20%."
+                if illustrative
+                else "FCFF không dương. Dùng DDM theo tỷ lệ chi trả ước tính từ 20% trong ít nhất 3 trong 5 năm."
+            },
         )
     check(result.per_share, "Chưa đủ số cổ phiếu")
     per = result.per_share or {}
     metrics = result.metrics
+    if db.book in ("HOLDING", "BROKER", "INSURER"):
+        metrics["NCI"] = case.bs("bsa210")
     notes = [
         MESSAGES.get(x, x.replace("FY_GAP_", "Lệch tổng quý tại "))
         for x in sorted(set(result.warnings) | alerts)
     ]
     if d1 is not None:
-        metrics["D1"] = d1
+        metrics.update(D1=d1, income=income, payout=payout)
     lines = []
     for k, label in [
         ("NCI_ratio", "Lợi ích thiểu số / vốn hợp nhất"),
@@ -176,6 +193,11 @@ def one(db: Any, params: dict[str, float], basis: str, price: int) -> dict[str, 
             lines.append(label + " " + text)
     return dict(
         v3=True,
+        illustrative=illustrative,
+        values=result.values,
+        plan=vars(p),
+        pb_history=getattr(db, "pb_history", {}),
+        payout_history=getattr(db, "payout_history", {}),
         symbol=s,
         price=price,
         as_of=str(db.asof),
@@ -190,7 +212,7 @@ def one(db: Any, params: dict[str, float], basis: str, price: int) -> dict[str, 
         flags=notes,
         period_warnings=notes,
         shares=db.resolved,
-        scenarios=[dict(name="Cơ sở", per_share=per[result.method])],
+        scenarios=[] if illustrative else [dict(name="Cơ sở", per_share=per[result.method])],
         models=per,
         exchange=db.info["floor"],
     )
@@ -254,6 +276,11 @@ def new_panel(
                 params[FIELDS["tax"][0]],
             )
         current = pair[requested]
+        if current.get("illustrative"):
+            slot.button("Lưu phân tích", disabled=True, width="stretch")
+            with st.container(key="price_position"):
+                st.info("Chưa thể so sánh với thị giá hoặc lưu khi thiếu Cơ sở chính thức.")
+            return
         if "error" in current:
             with st.container(key="price_position"):
                 st.info("Chưa thể so sánh giá khi thiếu giá trị Cơ sở hợp lệ.")
@@ -279,7 +306,7 @@ def new_panel(
             )
         if "FCFF" not in q["models"] and db.book == "INFRA":
             st.info(
-                "Chưa có FCFF dương. DDM chỉ minh họa nếu doanh nghiệp thực sự có thể trả cổ tức đều."
+                "DDM dự phòng dựa trên chi trả ước tính từ 20% ba năm liên tiếp. Kiểm tra khả năng duy trì cổ tức."
             )
         price_panel(price, q["scenarios"][0]["per_share"])
         with st.expander("Chi tiết chỉ số kỳ đã chọn"):

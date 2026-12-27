@@ -1,4 +1,4 @@
-from statistics import mean
+from statistics import mean, median
 
 from engines.v3_common import Case, Result
 from normalizer import check, field, num
@@ -26,6 +26,11 @@ def holding(c: Case) -> Result:
     check(roe > 0, "ROE 5 năm không dương, chưa đủ cơ sở áp dụng P/B ổn định")
     pb = (roe - growth) / (rate - growth)
     delta = num(c.plan.sotp_billion, "SOTP") * 1e9
+    original = pb
+    history = c.plan.pb_history
+    if not delta and history:
+        check(len(history) == 5 and all(num(v, "PB") > 0 for v in history), "PB_HISTORY")
+        pb = max(pb, median(history))
     short, long = c.bs("bsa56"), c.bs("bsa71")
     check(min(short, long) >= 0, "DEBT")
     metrics = dict(
@@ -38,6 +43,18 @@ def holding(c: Case) -> Result:
         SOTP_delta=delta,
     )
     flags = {"NCI_RISK", "DEBT_RISK"}
+    metrics["PB_ROE"] = original
+    if not delta:
+        if history:
+            metrics["PB_5Y"] = median(history)
+            metrics["before_floor"] = book * original
+            flags.add(
+                f"Sàn tham chiếu P/B 5 năm {median(history):.3f} lần · P/B theo ROE {original:.3f} lần. Giá lịch sử có thể phản ánh kỳ vọng quá cao. Không phải định giá riêng công ty con."
+            )
+        else:
+            flags.add(
+                "Thiếu 5 năm P/B hợp lệ. Chỉ dùng P/B theo ROE, chưa định giá riêng công ty con."
+            )
     if growth != c.plan.terminal:
         flags.add("Tăng trưởng dài hạn giới hạn ở 50% ROE 5 năm")
     return c.finish("SOTP", {"PB": book * pb, "SOTP": book * pb + delta}, metrics, flags)
