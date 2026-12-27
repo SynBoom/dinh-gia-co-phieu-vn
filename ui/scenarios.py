@@ -71,7 +71,7 @@ def price_panel(
     st.space(14)
     tone, message = position(price, base, low, high)
     with st.container(key="price_position"):
-        {"info": st.info, "success": st.success, "warning": st.warning}[tone](message)
+        {"info": st.info, "success": st.success, "warning": st.error}[tone](message)
         if tone != "info":
             st.caption(
                 "Chênh lệch = Cơ sở − giá hiện tại. Tỷ lệ tính trên giá hiện tại. Ứng dụng chưa kiểm tra tín hiệu kỹ thuật."

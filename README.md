@@ -1,6 +1,21 @@
 # HOSE V3 · Định giá cổ phiếu Việt Nam
 
-Định giá theo ngành trên HOSE, HNX và UPCOM. Mở ứng dụng sẽ thấy mẫu HPG để dùng thử ngay cả khi thiếu key. Chọn **Trực tuyến** ở thanh bên để tra mã ngoài bộ mẫu. Chọn **Bộ lọc 3 sàn** rồi chọn từng sàn để quét. Dữ liệu do các nguồn công khai cung cấp có thể chậm, đổi cấu trúc hoặc bị giới hạn IP.
+Định giá theo ngành trên HOSE, HNX và UPCOM. Sau khi đăng nhập sẽ thấy mẫu HPG để dùng thử ngay cả khi thiếu key. Chọn **Trực tuyến** ở thanh bên để tra mã ngoài bộ mẫu. Chọn **Bộ lọc 3 sàn** rồi chọn từng sàn để quét. Dữ liệu do các nguồn công khai cung cấp có thể chậm, đổi cấu trúc hoặc bị giới hạn IP.
+
+## Mật khẩu bắt buộc
+
+1. Trên [Community Cloud](https://share.streamlit.io/), mở ứng dụng → Settings → Secrets. Thêm một dòng ở đầu tệp, trước mọi mục có dấu ngoặc vuông. Thay phần giữa hai dấu nháy bằng mật khẩu ngẫu nhiên dài do bạn tự tạo trong trình quản lý mật khẩu.
+
+   ```toml
+   APP_PASSWORD = ""
+   ```
+
+2. Bấm Save. Đổi mật khẩu cũng tại đây. Nếu chưa có giá trị, ứng dụng khóa trước khi đọc dữ liệu. Khi máy chủ nhận giá trị mới, phiên cũ bị thu hồi ở lần chạy kế tiếp, có kiểm tra định kỳ 10 giây khi trang đang hoạt động. Trình duyệt ngủ hoặc mất kết nối có thể vẫn hiển thị nội dung đã tải. Xuất lịch sử trước khi đổi mật khẩu.
+3. Trên Windows, thêm cùng biến vào tệp .env cạnh app.py. Ưu tiên Secrets, sau đó biến môi trường và .env. Không đưa mật khẩu vào Git, ảnh chụp hoặc tin nhắn. Chỉ giữ quyền sửa ứng dụng, Secrets và nhánh triển khai cho người quản trị tin cậy.
+
+Đây là mật khẩu dùng chung. Người biết mật khẩu có thể chia sẻ lại. Không có chức năng đổi mật khẩu trong giao diện. Năm lần sai liên tiếp sẽ khóa đăng nhập mới 60 giây trên cùng tiến trình, kể cả khi tải lại trang. Khóa có thể ảnh hưởng người khác và không đồng bộ giữa các máy chủ. Cổng chỉ bảo vệ ứng dụng, mã và dữ liệu mẫu trong kho công khai vẫn đọc được.
+
+[Xem bảng kiểm tra 15 mã và nguồn giả định](AUDIT_V3.md).
 
 ## Windows
 
@@ -35,7 +50,7 @@ py -3.12 -m venv .venv
    git push -u origin main
    ```
 
-3. **Triển khai.** Đăng nhập [Community Cloud](https://share.streamlit.io/), kết nối GitHub, chọn Create app, kho đã tạo, nhánh main và tệp app.py ở gốc. Trong Advanced settings chọn Python 3.12, để trống Secrets nếu từng người tự nhập khóa. Không đặt HOSE_DB hoặc HOSE_DEPLOYMENT=local trên máy chủ nhiều người dùng. Chọn Deploy, kiểm tra quyền chia sẻ của ứng dụng rồi thử bằng hai cửa sổ trình duyệt độc lập. Xem [hướng dẫn chính thức](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy). Tài nguyên miễn phí có giới hạn. Hãy kiểm tra thêm việc truy cập các nguồn giá từ IP máy chủ triển khai.
+3. **Triển khai.** Đăng nhập [Community Cloud](https://share.streamlit.io/), kết nối GitHub, chọn Create app, kho đã tạo, nhánh main và tệp app.py ở gốc. Trong Advanced settings chọn Python 3.12, đặt APP_PASSWORD trong Secrets và để trống khóa AI nếu từng người tự nhập. Không đặt HOSE_DB hoặc HOSE_DEPLOYMENT=local trên máy chủ nhiều người dùng. Chọn Deploy, kiểm tra quyền chia sẻ của ứng dụng rồi thử bằng hai cửa sổ trình duyệt độc lập. Xem [hướng dẫn chính thức](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/deploy). Tài nguyên miễn phí có giới hạn. Hãy kiểm tra thêm việc truy cập các nguồn giá từ IP máy chủ triển khai.
 
 ## Khóa AI và dữ liệu cá nhân
 
@@ -59,7 +74,7 @@ py -3.12 -m venv .venv
 - Danh mục mẫu ngày 26/12/2026 có 1.515 mã. 1.445 mã có tuyến ngành, 70 mã ngoài phạm vi hoặc thiếu phân loại. MCH trong danh mục này thuộc HOSE. Có tuyến chưa bảo đảm đủ số liệu định giá. Bộ mẫu chi tiết gồm 14 mã cũ và 11 mã bổ sung. Bộ lọc mẫu HOSE giữ mốc gốc. Khi dùng trực tuyến, ứng dụng đọc lại danh mục và sàn.
 - Thanh khoản mặc định tối thiểu 5 tỷ đồng khớp lệnh theo trung vị 20 phiên, giá tối thiểu 10.000 đồng. Xem ngày khớp thực và cảnh báo UPCOM. TradingView nằm trong thẻ FY và có thể yêu cầu quyền truy cập dữ liệu riêng.
 - Cặp đồng thuận khi phần chênh chia số nhỏ hơn dưới 0,1%. Tự lưu nếu đúng một cặp hoặc cả ba cặp phù hợp. Hai cặp mâu thuẫn cần kiểm tra. Khi cả ba có số nhưng thiếu đồng thuận, nhập số và bằng chứng. Nếu thiếu nguồn và chưa có cặp phù hợp, hãy làm mới. Mẫu V2.1 giữ xác nhận cũ. Không lấy số CafeF thu muộn để gán cho phiên cũ.
-- TTM là mặc định. FY của CTD bị khóa tới khi có số cùng niên độ 30/06. Khi dòng tiền hạ tầng không dương như mẫu PVS, ACV, DDM chỉ minh họa bằng tỷ lệ chi trả giả định, mặc định 30% lợi nhuận mẹ. Đây không phải cổ tức được công bố. Mẫu VEA có thể khóa vì lợi nhuận hoạt động không dương. Dữ liệu CafeF về room, giao dịch ngoại và sự kiện chỉ để tham khảo.
+- TTM là mặc định. FY của CTD bị khóa tới khi có số cùng niên độ 30/06. Khi dòng tiền hạ tầng không dương như mẫu PVS, ACV, DDM chỉ minh họa khi có giả định chi trả dương. Nếu tỷ lệ sau làm tròn bằng 0 và FCFF không dương thì khóa định giá. Đây không phải cổ tức được công bố. Mẫu VEA có thể khóa vì lợi nhuận hoạt động không dương. Dữ liệu CafeF về room, giao dịch ngoại và sự kiện chỉ để tham khảo.
 - Nút lưu nằm ngay dưới nút đặt lại giả định khi kỳ được chọn đủ dữ liệu. Nhánh mới lưu giá trị cơ sở và mô hình kiểm tra chéo. Kết quả phụ thuộc giả định và chất lượng dữ liệu.
 
 ## Kiểm thử

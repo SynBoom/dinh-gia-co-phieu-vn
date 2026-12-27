@@ -3,6 +3,7 @@
 import math
 import re
 from datetime import date
+from typing import Any
 from urllib.parse import urlsplit
 
 from evidence import priority
@@ -219,7 +220,7 @@ DIAG_INPUT = schema(
 )
 
 
-def diagnostic(db):
+def diagnostic(db: Any) -> dict[str, Any]:
     """No valuation object or model assumptions when a hard stop is active."""
     cf = annual(db, db.symbol, "CF", db.fy)
     amounts = {k: field(cf, k) for k in ("cfa19", "cfa2")}

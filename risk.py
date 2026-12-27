@@ -8,12 +8,30 @@ from typing import Any
 from normalizer import ROOT, check, digest, num
 
 
+def supplemental(s: str) -> dict[str, Any]:
+    b = (ROOT / "fixtures/sector_rates.json").read_bytes()
+    check(
+        digest(b) == "68134839bdd09e64ac266e9c68b4c3904ed41577f526092b06ec2281928c385a",
+        "SECTOR_RATES",
+    )
+    return dict(json.loads(b)[s])
+
+
 def frozen_file(k: str) -> bytes:
     index = (ROOT / "fixtures/AUTO.json").read_bytes()
     check(
         digest(index) == "5e96477e3eb36fe27c0a7b7831687791d501e1b282f5953ab724d1a4c5b8f71e",
         "AUTO_INDEX",
     )
+    if k not in json.loads(index):
+        keys = ("date", "floor", "low", "close", "high", "adClose")
+        return json.dumps(
+            {
+                "data": [
+                    dict(zip(keys, row, strict=True), code=k) for row in supplemental(k)["prices"]
+                ]
+            }
+        ).encode()
     expected = json.loads(index)[k]
     b = (ROOT / "fixtures/auto" / k).read_bytes()
     check(digest(b) == expected, "AUTO_CHECKSUM")

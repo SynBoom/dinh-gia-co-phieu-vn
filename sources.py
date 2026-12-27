@@ -120,7 +120,8 @@ def validate_raw(key, b):
         else:
             check(obj.get("data") or part == "tape", "Nguồn trả rỗng")
             check(
-                obj.get("totalPages", 1) <= 1 or part in ("shares", "price", "ANNUAL", "QUARTER"),
+                obj.get("totalPages", 1) <= 1
+                or part in ("payout", "shares", "price", "ANNUAL", "QUARTER"),
                 "Thiếu trang dữ liệu",
             )
     return b

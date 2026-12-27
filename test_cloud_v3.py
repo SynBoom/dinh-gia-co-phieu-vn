@@ -12,6 +12,7 @@ from market_v3 import MarketFeed, overview_data
 from normalizer import Block, raw
 from sources import FROZEN
 from store import Store
+from test_access import sign_in
 
 
 def test_catalog(tmp_path: Path) -> None:
@@ -53,7 +54,7 @@ def test_price_and_scan(tmp_path: Path, exchange: str, s: str) -> None:
 def test_isolation(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("HOSE_DEPLOYMENT", "cloud")
     monkeypatch.setenv("HOSE_DB", str(tmp_path / "other.db"))
-    a, b = [AppTest.from_file("app.py", default_timeout=35).run() for _ in range(2)]
+    a, b = [sign_in(AppTest.from_file("app.py", default_timeout=35).run()) for _ in range(2)]
     assert not a.exception and not b.exception
 
     def storage(app: AppTest) -> Store:
@@ -113,7 +114,7 @@ def test_manual_conflict(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Non
     monkeypatch.setattr(market, "overview_data", disagree)
 
     def open_gmd() -> AppTest:
-        app = AppTest.from_file("app.py", default_timeout=30).run()
+        app = sign_in(AppTest.from_file("app.py", default_timeout=30).run())
         app.text_input(key="ticker").input("GMD")
         next(x for x in app.button if x.label == "Mở định giá").click().run()
         assert not app.exception
@@ -129,3 +130,31 @@ def test_manual_conflict(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Non
     assert b.session_state["data"].resolved == 649337392
     assert b.session_state["data"].decision.status == "MANUAL"
     assert any(x.label == "Lưu phân tích" for x in b.button)
+
+
+@pytest.mark.parametrize("symbol", ["GMD", "MBB", "KDH"])
+def test_incomplete_votes(symbol: str, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    from cafef_v3 import Decision
+    from ui import dashboard, market
+
+    monkeypatch.setenv("HOSE_DB", str(tmp_path / "limited.db"))
+    original = market.load
+
+    def limited(store: Store, mode: str, force: bool, s: str) -> SimpleNamespace:
+        db: SimpleNamespace = original(store, mode, force, s)
+        if s == symbol:
+            db.resolved = None
+            db.vote_count = 2
+            db.decision = Decision(s, db.asof, None, (), "NO_CONSENSUS")
+        return db
+
+    monkeypatch.setattr(dashboard, "load", limited)
+    app = sign_in(AppTest.from_file("app.py", default_timeout=35).run())
+    app.text_input(key="ticker").input(symbol)
+    next(b for b in app.button if b.label == "Mở định giá").click().run()
+    assert not app.exception
+    assert any("Chưa thể so sánh" in x.value for x in app.info)
+    assert next(b for b in app.button if b.label == "Lưu phân tích").disabled
+    assert any(b.label == "Dùng lại số đề xuất" for b in app.button)

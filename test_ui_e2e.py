@@ -2,6 +2,7 @@
 
 import json
 import os
+import secrets
 import socket
 import sqlite3
 import subprocess
@@ -46,6 +47,7 @@ class BrowserTest(unittest.TestCase):
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
         url = f"http://127.0.0.1:{port}"
+        password = secrets.token_urlsafe(32)
         server = subprocess.Popen(
             [
                 sys.executable,
@@ -58,7 +60,7 @@ class BrowserTest(unittest.TestCase):
                 f"--server.port={port}",
             ],
             cwd=ROOT,
-            env={**os.environ, "HOSE_DB": str(db)},
+            env={**os.environ, "HOSE_DB": str(db), "APP_PASSWORD": password},
         )
 
         def shutdown() -> None:
@@ -92,7 +94,16 @@ class BrowserTest(unittest.TestCase):
               if(box || document.body?.innerText.includes('Traceback (most recent call last)'))
                 window.exceptionsSeen.push(box?.innerText || 'Traceback');
             }).observe(document,{childList:true,subtree:true});""")
+
+            def login() -> None:
+                entry = page.get_by_label("Mật khẩu", exact=True)
+                expect(entry).to_be_visible()
+                expect(page.get_by_role("textbox", name="Mã cổ phiếu")).to_have_count(0)
+                entry.fill(password)
+                page.get_by_role("button", name="Đăng nhập", exact=True).click()
+
             page.goto(url)
+            login()
             page.set_default_timeout(15000)
 
             def healthy() -> None:
@@ -252,6 +263,7 @@ class BrowserTest(unittest.TestCase):
                     expect(page.get_by_text("Tạm tính · isa3", exact=False)).to_be_visible()
                 healthy()
             page.reload()
+            login()
             expect(cards).to_have_count(3, timeout=30000)
             for symbol in ("MBB", "KDH", "TCB"):
                 lookup(symbol)
@@ -293,6 +305,7 @@ class BrowserTest(unittest.TestCase):
             updated = thumb.inner_text()
             assert updated is not None
             page.reload()
+            login()
             expect(page.locator(".co")).to_contain_text("HPG", timeout=30000)
             lookup("NKG")
             expect(page.locator(".co")).to_contain_text("NKG")
@@ -409,6 +422,16 @@ class BrowserTest(unittest.TestCase):
                     ).to_be_visible()
                 if code == "CTD":
                     expect(page.locator(".st-key-comparison_FY")).to_contain_text("30/06")
+                if code not in ("VEA", "IDC"):
+                    expect(page.locator(".st-key-price_position")).to_be_visible()
+                    expect(page.get_by_text("Beta 2 năm (", exact=False).first).to_be_visible()
+                if code == "ACV":
+                    expect(page.get_by_role("button", name="Lưu phân tích")).to_be_disabled()
+                    page.locator(".st-key-sector_v3_ACV_payout").get_by_role("slider").press(
+                        "PageUp"
+                    )
+                    expect(page.get_by_role("button", name="Lưu phân tích")).to_be_enabled()
+                    expect(page.locator(".st-key-price_position")).to_contain_text("Giá hiện tại")
                 if code == "VEA":
                     expect(
                         page.get_by_text("Lợi nhuận hoạt động không dương", exact=False).first

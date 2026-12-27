@@ -13,6 +13,7 @@ from streamlit.testing.v1 import AppTest
 from engines.registry import ENGINES
 from normalizer import Block, Frozen, annual
 from sector_policy import reserved
+from test_access import sign_in
 from valuation import CASES, inputs, value
 
 ROOT = Path(__file__).resolve().parent
@@ -109,7 +110,7 @@ def test_heading_reads_yaml(
     monkeypatch.setenv("HOSE_DB", str(tmp_path / "sandbox.sqlite3"))
     monkeypatch.setenv("HOSE_OFFLINE_TEST", "1")
     with patch("socket.socket.connect", side_effect=AssertionError("Network forbidden")):
-        app = AppTest.from_file(str(ROOT / "app.py"), default_timeout=35).run()
+        app = sign_in(AppTest.from_file(str(ROOT / "app.py"), default_timeout=35).run())
         app.text_input(key="ticker").input(sym)
         next(b for b in app.button if b.label == "Mở định giá").click().run()
 

@@ -1,22 +1,27 @@
+import json
 from calendar import monthrange
 from datetime import date
 from typing import Any
 
 import streamlit as st
 
+from cloud_session import private_store
 from engines.v3_common import Case, Plan, ddm
 from engines.v3_registry import evaluate
 from funnel import liquidity
 from normalizer import Block, check, raw
+from sector_rates import LIMITS, reports_for
 from store import Store
+from ui.auto import remember, restore
 from ui.common import fmt, ss
 from ui.comparison import compare
 from ui.history import save_panel
 from ui.overview import closing, heading
 from ui.scenarios import price_panel
-from v3_data import Reports, fiscal
+from v3_data import fiscal
 
 MESSAGES = {
+    "FVTPL_SIGN": "Dấu lãi/lỗ FVTPL bất thường. Giữ số gốc, kiểm tra thuyết minh. RI và P/B dùng lợi nhuận mẹ.",
     "HIGH_RECEIVABLES": "Phải thu khách hàng từ 30% tài sản",
     "LOW_CASH_CONVERSION": "CFO dưới 0,8 lần lợi nhuận",
     "NON_CALENDAR_TTM": "Bốn quý rời, niên độ tháng 6",
@@ -27,51 +32,63 @@ MESSAGES = {
 }
 
 
-def defaults(values: dict[str, float]) -> None:
-    for k, v in values.items():
-        ss[k] = v
+FIELDS = {
+    "ke": ("Ke (%)", 9.5, 25.0),
+    "t": ("Tăng trưởng dài hạn (%)", 0.0, 8.0),
+    "w": ("WACC (%)", 8.0, 25.0),
+    "g": ("Tăng trưởng dòng tiền (%)", -2.0, 15.0),
+    "tax": ("Thuế suất (%)", 0.0, 40.0),
+    "m": ("Δ biên hoạt động (điểm %)", -5.0, 5.0),
+    "payout": ("Tỷ lệ lợi nhuận dự kiến trả cổ tức (%)", 0.0, 100.0),
+}
 
 
 def controls(db: Any) -> dict[str, float]:
-    fields = [("Ke (%)", 12.0, 6.0, 25.0), ("Tăng trưởng dài hạn (%)", 2.0, 0.0, 8.0)]
-    if db.book not in ("BROKER", "INSURER"):
-        fields.extend(
-            [
-                ("WACC (%)", 10.0, 8.0, 25.0),
-                ("Tăng trưởng dòng tiền (%)", 5.0, -2.0, 12.0),
-                ("Thuế suất (%)", 20.0, 0.0, 40.0),
-            ]
-        )
-    if db.book in ("INFRA", "INSURER"):
-        fields.append(("Tỷ lệ lợi nhuận dự kiến trả cổ tức (%)", 30.0, 0.0, 100.0))
-    values = {}
+    scope = f"manual:v3:{db.mode}:{db.symbol}"
+    if scope not in ss:
+        saved = private_store().get(scope)
+        ss[scope] = json.loads(saved[0]) if saved else {}
+    manual = ss[scope]
     reset = {}
+    values = {}
     st.subheader("Giả định định giá")
-    st.caption(
-        "Các mốc ban đầu là giả định thử. Dùng báo cáo kiểm toán và kế hoạch kinh doanh để điều chỉnh."
-    )
-    for i, (name, v, low, high) in enumerate(fields):
-        key = f"sector_v3_{db.symbol}_{i}"
-        reset[key] = v
-        values[name] = st.slider(name, low, high, v, step=0.25, key=key)
-        if "cổ tức" in name:
+    if db.book == "BROKER":
+        st.caption(
+            "ROE chu kỳ = bình quân 5 năm của LNST mẹ / vốn mẹ bình quân đầu và cuối năm. Xem kết quả từng kỳ ở cột đối chiếu."
+        )
+    for name, (value, note) in db.auto.items():
+        title, low, high = FIELDS[name]
+        if name == "g":
+            low, high = map(float, LIMITS[db.book])
+        key = f"sector_v3_{db.symbol}_{name}"
+        reset[key] = round(float(value), 2)
+        initial = float(manual.get(name, reset[key]))
+        values[title] = st.slider(
+            title,
+            low,
+            high,
+            initial,
+            step=0.01,
+            key=key,
+            on_change=remember,
+            args=(scope, name, key),
+        )
+        unit = " điểm %" if name == "m" else "%"
+        st.caption(
+            f"{note} → Đề xuất {reset[key]:.2f}{unit}"
+            + (" · Đang chỉnh tay" if name in manual else "")
+        )
+        if name == "payout":
             st.caption(
-                "Cổ tức năm tới giả định bằng tỷ lệ này nhân LNST cổ đông mẹ của kỳ. Đối chiếu nghị quyết ĐHĐCĐ. Đây không phải tỷ lệ trên mệnh giá."
+                "D1 = tỷ lệ chi trả × LNST mẹ. Đối chiếu nghị quyết cổ tức tiền mặt, không dùng tỷ lệ trên mệnh giá."
             )
-    st.button("Dùng lại số đề xuất", on_click=defaults, args=(reset,), width="stretch")
+    st.button("Dùng lại số đề xuất", on_click=restore, args=(scope, reset), width="stretch")
     return values
 
 
 def one(db: Any, params: dict[str, float], basis: str, price: int) -> dict[str, Any]:
     s = db.symbol
-    reports = Reports(
-        s,
-        db.asof,
-        {k: db.files[s + "_" + k + ".json"]["data"] for k in ("IS", "BS", "CF")},
-        6 if s == "CTD" else 12,
-        db.book,
-        basis == "FY",
-    )
+    reports = reports_for(db, basis == "FY")
     if basis == "FY":
         check(
             reports.close == 12,
@@ -96,6 +113,7 @@ def one(db: Any, params: dict[str, float], basis: str, price: int) -> dict[str, 
         params.get("Tăng trưởng dòng tiền (%)", 5) / 100,
         params.get("Thuế suất (%)", 20) / 100,
         d1,
+        margin_delta=params.get("Δ biên hoạt động (điểm %)", 0) / 100,
     )
     case = Case(reports, end, db.decision, p)
     try:
@@ -209,9 +227,16 @@ def new_panel(
         compare(pair, s)
         current = pair[requested]
         if "error" in current:
+            with st.container(key="price_position"):
+                st.info("Chưa thể so sánh giá khi thiếu giá trị Cơ sở hợp lệ.")
+            if db.book == "INFRA" and params[FIELDS["payout"][0]] == 0:
+                slot.button("Lưu phân tích", disabled=True, width="stretch")
+                st.caption(
+                    "Tỷ lệ chi trả đang đặt ở 0% sau làm tròn. Chỉ thử DDM nếu có bằng chứng về cổ tức tiền mặt."
+                )
             st.info("Kỳ đã chọn bị khóa. Kiểm tra giả định hoặc chọn kỳ còn lại.")
             return
-        q: dict[str, Any] = dict(current, comparison=pair)
+        q: dict[str, Any] = dict(current, comparison=pair, recommendations=db.auto)
         db.period_label = q["period_label"]
         st.subheader("Giá trị nội tại · " + db.period_label)
         st.caption("Phương pháp chính " + q["method"] + " · " + q["model_label"])
@@ -223,8 +248,7 @@ def new_panel(
             st.info(
                 "Chưa có FCFF dương. DDM chỉ minh họa nếu doanh nghiệp thực sự có thể trả cổ tức đều."
             )
-        else:
-            price_panel(price, q["scenarios"][0]["per_share"])
+        price_panel(price, q["scenarios"][0]["per_share"])
         with st.expander("Chi tiết chỉ số kỳ đã chọn"):
             st.json(q["metrics"])
     save_panel(store, mode, db, params, q, slot)

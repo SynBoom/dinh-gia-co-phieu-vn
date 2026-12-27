@@ -117,6 +117,8 @@ def pair(a: float, lo: float, hi: float, b: float, low: float, high: float) -> i
     for v in (a, lo, hi, b, low, high):
         check(num(v, "price") > 0, "PRICE_INVALID")
     check(lo <= a <= hi and low <= b <= high, "PRICE_RANGE | Khóa vốn hóa")
+    if a == b * 1000 or b == a * 1000:
+        a = b = min(a, b)
     check(a == b, "PRICE_MISMATCH | Khóa vốn hóa")
     check(abs(a * 1000 - round(a * 1000)) < 1e-6, "PRICE_UNIT")
     return round(a * 1000)
@@ -146,12 +148,19 @@ def raw(db: Any, s: str, day: str) -> int:
         *(y.get(k) for k in ("GiaDongCua", "GiaThapNhat", "GiaCaoNhat")),
     )
     n = field(x, "nmVolume")
-    check(
-        n > 0
-        and abs(field(x, "nmValue") / n - field(x, "average") * 1000)
-        <= {"HOSE": 0.51, "HNX": 1.01, "UPCOM": 50.01}[x["floor"]],
-        "PRICE_SCALE",
-    )
+    check(n > 0, "PRICE_SCALE")
+    avg = field(x, "average")
+    traded = field(x, "nmValue") / n
+    tolerance = {"HOSE": 0.51, "HNX": 1.01, "UPCOM": 50.01}[x["floor"]]
+    scale = 1 if x["close"] == 1000 * y["GiaDongCua"] else 1000
+    check(avg > 0 and traded > 0, "PRICE_SCALE")
+    if x["close"] != y["GiaDongCua"]:
+        check(
+            x["low"] * scale - tolerance <= traded <= x["high"] * scale + tolerance, "PRICE_SCALE"
+        )
+        if abs(traded - avg) <= tolerance:
+            return price
+    check(abs(traded - avg * 1000) <= tolerance, "PRICE_SCALE")
     return price
 
 

@@ -13,11 +13,13 @@ from engines.v3_registry import PLUGINS
 from market_v3 import NEW, MarketFeed, overview_data
 from news import headlines
 from normalizer import check, eligible, market, raw
+from sector_rates import propose
 from sources import FROZEN, PLAY
 from store import Store, pack
-from ui.auto import prepare
+from ui.auto import controls, prepare
 from ui.common import fmt, ss
 from ui.comparison import compare
+from ui.new_sectors import controls as new_controls
 from ui.overview import closing, heading
 
 
@@ -94,7 +96,9 @@ def load(store: Store, mode: str, force: bool, s: str) -> Any:
     db.cafe = overview_data(feed, s)
     if not feed.demo or s in NEW:
         resolve(db, store)
-    if db.book not in PLUGINS:
+    if db.book in PLUGINS:
+        db.auto = propose(feed, db)
+    else:
         prepare(feed, db)
     ss.news = []
     ss.news_warning = ""
@@ -115,16 +119,33 @@ def locked_view(db: Any) -> None:
         f'<div class="quote"><div>{title}<small>Giá ngày {db.asof:%d/%m/%Y}</small></div>{closing(price)}</div></div>',
         unsafe_allow_html=True,
     )
-    compare(
-        {
-            k: dict(period_label=name, error="Chờ xác nhận số cổ phiếu lưu hành")
-            for k, name in (
-                ("TTM", "TTM"),
-                ("FY", f"FY{db.fy}" if db.symbol != "CTD" else "FY · 30/06"),
-            )
-        },
-        db.symbol,
-    )
+    left, right = st.columns([2, 1], gap="large")
+    with left:
+        compare(
+            {
+                k: dict(period_label=name, error="Chờ xác nhận số cổ phiếu lưu hành")
+                for k, name in (
+                    ("TTM", "TTM"),
+                    ("FY", f"FY{db.fy}" if db.symbol != "CTD" else "FY · 30/06"),
+                )
+            },
+            db.symbol,
+        )
+        with st.container(key="price_position"):
+            st.info("Chưa thể so sánh giá trước khi xác nhận số cổ phiếu đang lưu hành.")
+    with right, st.container(border=True):
+        if db.book in PLUGINS:
+            new_controls(db)
+        elif db.book in ("BANK", "REAL_ESTATE"):
+            if "roe" in db.auto:
+                controls(db, db.auto["roe"])
+            else:
+                st.warning("Thiếu dữ liệu ROE để tạo giả định.")
+        else:
+            controls(db)
+        if db.vote_count < 3:
+            st.button("Lưu phân tích", disabled=True, width="stretch")
+            st.caption("Chưa đủ nguồn đối chiếu để lưu phân tích. Thử làm mới khi có thêm dữ liệu.")
     reference_panel(db)
 
 
@@ -182,6 +203,8 @@ def guard(db: Any, store: Store) -> None:
             sources=tuple(json.loads(old[1])["sources"]),
         )
         record(store, db)
+        if db.book in PLUGINS:
+            db.auto = propose(MarketFeed(public_store(store), db.mode), db)
         st.caption(f"Đã dùng xác nhận đã lưu {fmt(old[0])} cổ phiếu.")
         return
     locked_view(db)
@@ -205,6 +228,8 @@ def guard(db: Any, store: Store) -> None:
         db.decision, shares=db.resolved, status="MANUAL", sources=(source.strip(),)
     )
     record(store, db)
+    if db.book in PLUGINS:
+        db.auto = propose(MarketFeed(public_store(store), db.mode), db)
     st.rerun()
 
 

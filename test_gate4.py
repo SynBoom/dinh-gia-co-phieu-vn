@@ -25,6 +25,7 @@ from news import headlines, ping, safe_review
 from normalizer import ROOT, Block
 from sources import FROZEN, ONLINE, Feed, now, sector
 from store import Store, diff
+from test_access import sign_in
 
 
 class Integration(unittest.TestCase):
@@ -176,7 +177,7 @@ class Integration(unittest.TestCase):
     def test_ui(self):
         from streamlit.testing.v1 import AppTest
 
-        a = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+        a = sign_in(AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run())
 
         def hit(label):
             next(b for b in a.button if b.label == label).click().run()

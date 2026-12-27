@@ -21,10 +21,15 @@ def operating(c: Case, branch: str) -> Result:
     check(capex <= 0 and interest <= 0, "CASH_SIGN")
     cash, short, long, nci = (c.bs(k) for k in ("bsa2", "bsa56", "bsa71", "bsa210"))
     check(min(cash, short, long, nci) >= 0, "BALANCE_SIGN")
-    fcff = cfo + capex - interest * (1 - tax)
+    delta = num(p.margin_delta, "margin_delta")
+    check(abs(delta) <= 0.05 and (not delta or branch in ("TECH", "BUILD")), "MARGIN")
+    adjustment = c.flow("isa3", flags) * delta * (1 - tax) if delta else 0.0
+    fcff = cfo + capex - interest * (1 - tax) + adjustment
     bridge = cash - short - long - nci
     years = 10 if branch == "INFRA" else 5
     m = {"FCFF": fcff, "bridge": bridge, "years": years, "CFO": cfo}
+    if delta:
+        m["margin_adjustment"] = adjustment
     if branch == "BUILD":
         assets, ar = c.bs("bsa53"), c.bs("bsa9")
         ni = c.flow("isa20", flags)
@@ -40,7 +45,7 @@ def operating(c: Case, branch: str) -> Result:
             flags.add("LOW_CASH_CONVERSION")
     values = {"FCFF": pv(fcff, w, g, p.terminal, years) + bridge}
     if branch == "TECH":
-        fcfe = cfo + capex + sum(c.flow(k, flags) for k in ("cfa29", "cfa30", "cfa31"))
+        fcfe = cfo + capex + adjustment + sum(c.flow(k, flags) for k in ("cfa29", "cfa30", "cfa31"))
         m["FCFE_group"] = fcfe
         if fcfe > 0:
             values["FCFE"] = pv(fcfe, p.ke, g, p.terminal, years) - nci

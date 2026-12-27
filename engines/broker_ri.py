@@ -40,5 +40,6 @@ def broker(c: Case) -> Result:
     }
     for key in ("iss115", "iss124", "iss42", "iss120", "isa22"):
         metrics[key] = c.flow(key, flags)
-    check(metrics["iss124"] <= 0 and metrics["iss115"] >= 0, "FVTPL_SIGN")
+    if metrics["iss124"] > 0 or metrics["iss115"] < 0:
+        flags.add("FVTPL_SIGN")
     return c.finish("PB", {"PB": multiple * start, "RI": ri}, metrics, flags)
