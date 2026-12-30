@@ -1,14 +1,32 @@
-name: Kiểm tra Streamlit mỗi 12 giờ
+name: Kiểm thử đăng nhập và đánh thức Streamlit mỗi 6 giờ
 "on":
   schedule:
-    - cron: "17 */12 * * *"
+    - cron: "17 */6 * * *"
   workflow_dispatch:
-permissions: {}
+  push:
+    branches: [main]
+    paths:
+      - cloud_wake.py
+      - .github/workflows/keep_alive.yml
+permissions:
+  contents: read
+concurrency:
+  group: streamlit-login-check
+  cancel-in-progress: false
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
-      - name: GET ứng dụng định giá
-        run: |
-          curl --cookie '' --proto '=https' --proto-redir '=https' --location --fail --show-error --silent --max-time 45 --retry 2 --output /dev/null --write-out 'HTTP %{http_code}\n' https://dinh-gia-co-phieu-vn.streamlit.app/
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install playwright==1.62.0
+      - run: python -m playwright install --with-deps --only-shell chromium
+      - name: Kiểm tra trang đăng nhập trên Cloud
+        run: python cloud_wake.py
+      - if: failure()
+        run: echo "::error::Không xác nhận được màn hình đăng nhập. Xem lỗi Chromium và nhật ký Streamlit."
