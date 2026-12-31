@@ -36,7 +36,7 @@ def write_cookie(token: str, name: str = COOKIE) -> None:
     component = st.components.v2.component(
         "remember_vn_device",
         js="""
-export default function({data}) {
+export default function({data,parentElement}) {
  const secure = location.protocol === "https:";
  if (!secure && !["localhost","127.0.0.1","[::1]"].includes(location.hostname)) return;
  try {
@@ -45,7 +45,13 @@ export default function({data}) {
    localStorage.removeItem(data.name);
    if (data.main) localStorage.removeItem(data.journal);
   }
- } catch {}
+ } catch {
+  const warning=document.createElement("small");
+  warning.textContent=data.token
+   ? "Trình duyệt chặn bộ nhớ trang. Ghi nhớ có thể không hoạt động khi mở lại."
+   : "Không thể xóa bộ nhớ trang. Hãy xóa dữ liệu trang trong trình duyệt.";
+  parentElement.replaceChildren(warning);
+ }
  if (!data.main) return;
  if(secure) document.cookie=data.name+"=; Path=/; Max-Age=0; Secure; SameSite=Lax";
  document.cookie = data.name+"="+data.token+"; Path=/; Max-Age="+data.age+(secure?"; Secure; SameSite=None; Partitioned":"; SameSite=Lax");
@@ -68,13 +74,28 @@ def restore_device(name: str = COOKIE) -> str:
     component = st.components.v2.component(
         "read_vn_device",
         js="""
-export default function({data,setTriggerValue}) {
+export default function({data,setTriggerValue,parentElement}) {
  try {
   const token=localStorage.getItem(data.name);
-  if(token) setTriggerValue("saved",token);
- } catch {}
+  if(token) {
+   setTriggerValue("saved",token);
+   return;
+  }
+  if (!data.previous) return;
+  const message=document.createElement("small");
+  message.textContent="Không tìm thấy đăng nhập đã lưu trong hồ sơ trình duyệt này. Hãy dùng cùng hồ sơ và kiểm tra chế độ xóa dữ liệu khi đóng.";
+  parentElement.replaceChildren(message);
+ } catch {
+  const message=document.createElement("small");
+  message.textContent="Trình duyệt đang chặn bộ nhớ của trang này.";
+  parentElement.replaceChildren(message);
+ }
 }
 """,
     )
-    result = component(data={"name": name}, key="read_" + name, on_saved_change=lambda: None)
+    result = component(
+        data={"name": name, "previous": name == COOKIE and bool(st.query_params.get("auth"))},
+        key="read_" + name,
+        on_saved_change=lambda: None,
+    )
     return str(result.saved or "")

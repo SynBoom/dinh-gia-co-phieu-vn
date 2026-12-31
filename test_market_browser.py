@@ -74,7 +74,8 @@ def test_six_in_browser(tmp_path: Path) -> None:
                 browser = pw.chromium.launch(
                     executable_path=os.getenv("HOSE_CHROMIUM"), headless=True
                 )
-                page = browser.new_page(viewport={"width": 1500, "height": 1000})
+                context = browser.new_context(viewport={"width": 1500, "height": 1000})
+                page = context.new_page()
                 page.goto(url)
                 page.get_by_label("Mật khẩu", exact=True).fill(secret)
                 page.get_by_role("button", name="Đăng nhập", exact=True).click()
@@ -158,6 +159,12 @@ def test_six_in_browser(tmp_path: Path) -> None:
                 page.reload()
                 expect(page.locator(".co")).to_contain_text("VIC", timeout=20000)
                 assert page.url == remembered
+                page.close()
+                context.clear_cookies()
+                page = context.new_page()
+                page.goto(url + "?auth=" + "0" * 64)
+                expect(page.locator(".co")).to_contain_text("VIC", timeout=20000)
+                expect(page).to_have_url(remembered)
                 other = browser.new_page()
                 other.goto(remembered)
                 expect(other.get_by_label("Mật khẩu", exact=True)).to_be_visible()

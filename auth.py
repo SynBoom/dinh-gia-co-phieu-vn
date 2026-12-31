@@ -92,9 +92,7 @@ def require_login() -> None:
         saved = restore_device() if not state.get("restore_failed") else ""
         if saved:
             state.restore_failed = True
-        if valid(saved, version) and (
-            not marker or hmac.compare_digest(device_marker(saved).encode(), marker.encode())
-        ):
+        if valid(saved, version):
             token = saved
     if (
         secret
