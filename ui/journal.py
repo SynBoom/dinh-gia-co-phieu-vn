@@ -70,11 +70,11 @@ def unlock() -> bool:
         write_cookie("", JOURNAL)
     elif trusted and "journal_version" not in ss and not ss.get("journal_checked"):
         saved = restore_device(JOURNAL)
-        if saved:
+        if saved and valid(saved, device_key(current)):
+            ss.journal_until = time.monotonic() + 1800
+            ss.journal_version = current
+        elif saved:
             ss.journal_checked = True
-            if valid(saved, device_key(current)):
-                ss.journal_version = current
-                ss.journal_until = time.monotonic() + 1800
     if hmac.compare_digest(current, ss.get("journal_version", b"")) and time.monotonic() < ss.get(
         "journal_until", 0
     ):

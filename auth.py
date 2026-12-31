@@ -90,10 +90,10 @@ def require_login() -> None:
         from device_cookie import restore_device
 
         saved = restore_device() if not state.get("restore_failed") else ""
-        if saved:
-            state.restore_failed = True
         if valid(saved, version):
             token = saved
+        elif saved:
+            state.restore_failed = True
     if (
         secret
         and "auth_version" not in state
@@ -105,10 +105,18 @@ def require_login() -> None:
         state.device_nonce = token.split(".")[1]
     if "auth_version" in state:
         if secret and hmac.compare_digest(state.auth_version, version):
-            if state.pop("issue_cookie", False):
-                signed = issue(version, state.pop("device_nonce", None))
+            if state.get("issue_cookie"):
+                signed = issue(version, state.get("device_nonce"))
                 state.device_marker = device_marker(signed)
-                write_cookie(signed)
+                state.pending_device = (signed, time.monotonic() + 15)
+                state.issue_cookie = False
+                state.pop("device_nonce", None)
+            if "pending_device" in state:
+                signed, until = state.pending_device
+                if time.monotonic() < until:
+                    write_cookie(signed)
+                else:
+                    del state.pending_device
             if state.get("device_marker") and marker != state.device_marker:
                 st.query_params["auth"] = state.device_marker
             if st.sidebar.button("Đăng xuất khỏi thiết bị", key="forget_device"):
@@ -135,6 +143,7 @@ def require_login() -> None:
     gate = attempts(version)
     seconds = math.ceil(gate.until - time.monotonic())
     st.title("Đăng nhập · " + TITLE)
+    st.caption("Ghi nhớ thiết bị · v3 · Chỉ bật trên máy cá nhân.")
     with st.form("access", clear_on_submit=True):
         entry = st.text_input("Mật khẩu", type="password", disabled=seconds > 0)
         remember = st.checkbox("Ghi nhớ đăng nhập trên thiết bị này", value=True)
