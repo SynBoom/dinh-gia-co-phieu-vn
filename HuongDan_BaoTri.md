@@ -177,26 +177,12 @@ Khi đổi quy tắc, chạy python quality.py trên nguồn và bản sạch. K
 
 ## Nhật ký giao dịch cá nhân
 
-Mở trang chứng khoán như cũ, đăng nhập rồi chọn **Nhật ký giao dịch**. Đây là một kho cá nhân dùng chung cho những ai biết cả hai mật khẩu. Mục này không tự lấy dữ liệu môi giới và không gửi thông tin nhật ký đến AI. Repo công khai chỉ chứa mã và dữ liệu thử tổng hợp.
-
-### Cấu hình một lần
-
-1. Mở [Streamlit Community Cloud](https://share.streamlit.io/), vào ứng dụng định giá, chọn Settings → Secrets. Giữ APP_PASSWORD và mọi mục đang dùng. Thêm JOURNAL_PASSWORD ở cấp cao nhất, trước các phần có dấu ngoặc vuông. Dùng mật khẩu riêng đủ dài do trình quản lý mật khẩu sinh. Không gửi mật khẩu qua tin nhắn, không thêm vào GitHub. Máy Windows có thể dùng .env cục bộ.
-2. Để lưu lâu dài, dùng PostgreSQL riêng cho nhật ký, ví dụ gói miễn phí của Neon nếu còn hạn mức. Không dùng chung với ứng dụng khác. Dùng chuỗi kết nối TLS của nhà cung cấp và quyền tạo bảng trong cơ sở dữ liệu riêng. Thêm JOURNAL_DATABASE_URL trong cùng Secrets. Mẫu dưới đây không chứa giá trị thực. Thay chuỗi trống trước khi lưu.
+1. Trong Streamlit Community Cloud, mở ứng dụng định giá → Settings → Secrets. Giữ nguyên APP_PASSWORD, JOURNAL_PASSWORD và mọi cấu hình khác. Thêm một dòng ở đầu tệp, trước các nhóm có dấu ngoặc vuông. Thay DEPLOYMENT_ID bằng ID triển khai thật. Không đưa URL thật vào GitHub.
 
 ```toml
-JOURNAL_PASSWORD = ""
-JOURNAL_DATABASE_URL = ""
+TRADELOG_URL = "https://script.google.com/macros/s/DEPLOYMENT_ID/exec"
 ```
 
-3. Lưu cấu hình có thể khởi động lại ứng dụng. Xuất lịch sử tạm trước khi thay đổi. Mật khẩu riêng trống hoặc giống mật khẩu chính sẽ khóa nhật ký. Không có URL thì chỉ được thử trong phiên khi chủ động chọn. Tải lại trang, đăng xuất hoặc máy chủ khởi động lại có thể mất dữ liệu thử. URL đã đặt nhưng lỗi sẽ báo lỗi và không chuyển sang kho tạm.
-4. Xác nhận dòng **Kho riêng PostgreSQL**. Khi kho trống, chọn Sao lưu → Phục hồi bản sao, dùng tệp .backup.json v1. Kiểm lại số lệnh, phương pháp và ảnh. Không tự trộn hai kho. Nếu đã nhập thêm lệnh ở ứng dụng cũ, giữ cả hai bản và đối chiếu trước khi chuyển.
-5. Dùng một lệnh thử ở điện thoại, thêm ảnh, lưu, mở ở máy tính và sửa. Tải lại điện thoại, mở lại bằng mật khẩu riêng và kiểm tra bản mới. Nếu hai máy cùng sửa một phiên bản, lần lưu sau bị chặn. Sao chép nội dung chưa lưu trước khi tải lại. Đăng xuất khi dùng thiết bị chung.
-
-### Vận hành và sự cố
-
-- Nhập ở dưới, mở Xem hoặc Sửa trên từng dòng ở trên. Có thể thêm nhiều ảnh, mỗi ảnh tối đa 4,4 MB. Lưu trước khi chuyển mục. Khi rời nhật ký, bấm Khóa hoặc sau khoảng 30 phút không tương tác với máy chủ, cần nhập lại mật khẩu riêng. Trình duyệt mất kết nối vẫn có thể hiển thị nội dung trước đó. Năm lần sai sẽ khóa thử lại 60 giây trên tiến trình đó.
-- Thống kê tháng tính tỷ lệ thắng trên tổng lệnh thắng và thua. Ghi Đúng hoặc Sai ở đầu trường tuân thủ. Bỏ trống được tính vào Chưa rõ.
-- Mỗi tuần tải bản sao đầy đủ bằng Sao lưu → Tạo bản sao → Tải bản sao JSON. Bản sao chứa ảnh, mục đã ẩn và thông tin tài khoản ở dạng đọc được. Bảo vệ và giữ hai bản ngoài máy chủ. Mỗi tháng thử phục hồi vào một kho trống khác và đối chiếu. Tệp nạp tối đa 150 MB. Bản theo tháng có kèm phương pháp và chỉ nạp vào kho trống. Không coi nhiều bản tháng là bản sao có thể ghép tự động.
-- Theo dõi dung lượng, ảnh mã hóa base64 tốn thêm khoảng một phần ba. Khi gần giới hạn hãy sao lưu cả cơ sở dữ liệu bằng công cụ nhà cung cấp, gồm tradelog_rows, tradelog_images và sequence, trước khi tách kho theo năm. Không tự xóa ảnh, không tự bật gói trả phí. Nếu quên mật khẩu, thay JOURNAL_PASSWORD, giữ nguyên kết nối. Nếu lộ chuỗi kết nối, xoay khóa tại nhà cung cấp và cập nhật Secrets.
-- Khôi phục mã bằng git revert commit tích hợp nếu cần rồi triển khai lại. Giữ nguyên PostgreSQL và các bản sao. Lịch đánh thức hiện hữu phục vụ cả hai phần, không thay thế việc sao lưu.
+2. Giữ quyền Google Apps Script ở **Chỉ mình tôi**. Khi đổi bản triển khai, cập nhật URL trong Secrets nếu đường dẫn thay đổi. Chỉ dùng đường dẫn /exec, không thêm tham số. Lưu Secrets có thể làm ứng dụng khởi động lại.
+3. Đăng nhập trang định giá, mở Nhật ký giao dịch, nhập mật khẩu riêng rồi chọn Mở nhật ký giao dịch. Kiểm tra tab mới bằng tài khoản Google chủ sở hữu. Nút Khóa nhật ký chỉ khóa lối vào trên Streamlit. Đóng riêng tab Google sau khi dùng trên máy chung.
+4. Streamlit không lưu nhật ký và không cần JOURNAL_DATABASE_URL. Không có thao tác chuyển hoặc xóa dữ liệu cũ. Dùng cùng URL Google trên điện thoại và máy tính. Mỗi tuần chọn Sao lưu tất cả trong TradeLog và lưu JSON ở nơi riêng tư. Bản Windows độc lập, dùng Nhập bản sao để phục hồi và kiểm tra số lệnh, phương pháp và ảnh. Khi cần hoàn tác, revert commit đổi giao diện. Giữ nguyên các bản sao và kho cũ.

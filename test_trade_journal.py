@@ -59,7 +59,7 @@ def test_invalid_journal() -> None:
 
 def test_journal_gate(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("JOURNAL_PASSWORD", "")
-    monkeypatch.setenv("JOURNAL_DATABASE_URL", "")
+    monkeypatch.setenv("TRADELOG_URL", "")
     app = sign_in(AppTest.from_file("app.py", default_timeout=40).run())
     app.segmented_control[0].set_value("Nhật ký giao dịch").run()
     assert not app.exception and any("JOURNAL_PASSWORD" in x.value for x in app.warning)
@@ -75,6 +75,22 @@ def test_journal_gate(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "journal_version" not in app.session_state
     unlock(token)
     assert not app.exception and "journal_version" in app.session_state
+    assert any("TRADELOG_URL" in x.value for x in app.warning)
+    assert not app.get("link_button")
+    url = "https://script.google.com/macros/s/test-id_123/exec"
+    for invalid in [url + "?auth=test", url.replace(".com/", ".com.example/"), url[:-4] + "dev"]:
+        monkeypatch.setenv("TRADELOG_URL", invalid)
+        app.run()
+        unlock(token)
+        assert not app.exception and not app.get("link_button")
+    monkeypatch.setenv("TRADELOG_URL", url)
+    app.run()
+    assert not app.get("link_button")
+    unlock(token)
+    links = app.get("link_button")
+    assert len(links) == 1 and links[0].proto.url == url
+    assert links[0].proto.label == "Mở nhật ký giao dịch"
+    assert not app.warning and "journal_temp" not in app.session_state
     app.segmented_control[0].set_value("Định giá").run()
     assert "journal_version" not in app.session_state
     app.segmented_control[0].set_value("Nhật ký giao dịch").run()

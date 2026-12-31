@@ -92,4 +92,4 @@ Khi đăng nhập trên máy dùng chung, bỏ chọn ghi nhớ và đăng xuấ
 
 ## Nhật ký giao dịch riêng
 
-Sau khi đăng nhập, chọn **Nhật ký giao dịch**. Xem [cấu hình mật khẩu riêng, kho PostgreSQL và phục hồi ảnh](HuongDan_BaoTri.md#nhật-ký-giao-dịch-cá-nhân). Thiếu mật khẩu riêng thì nhật ký khóa. Khi chưa có PostgreSQL chỉ nên dùng thử và xuất bản sao trong phiên.
+Sau khi đăng nhập, chọn **Nhật ký giao dịch**, nhập mật khẩu riêng rồi bấm **Mở nhật ký giao dịch**. TradeLog mở trong tab mới và lưu trên Google Drive. Xem [cách cấu hình và sao lưu](HuongDan_BaoTri.md#nhật-ký-giao-dịch-cá-nhân).
