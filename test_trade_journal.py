@@ -134,3 +134,54 @@ def test_journal_attempts(monkeypatch: pytest.MonkeyPatch) -> None:
     assert gate.until > 0 and "journal_version" not in app.session_state
     app.segmented_control[0].set_value("Định giá").run()
     assert not app.exception and "data" in app.session_state
+
+
+def test_remember_journal(monkeypatch: pytest.MonkeyPatch) -> None:
+    from unittest.mock import patch
+
+    from device_cookie import JOURNAL
+
+    monkeypatch.setenv("JOURNAL_PASSWORD", secrets.token_urlsafe())
+    monkeypatch.setenv("TRADELOG_URL", "https://script.google.com/macros/s/test/exec")
+    script = """import streamlit as st
+from ui.journal import render
+st.session_state.auth_version = st.session_state.main_key
+st.session_state.device_marker = st.session_state.marker
+render()
+"""
+    main_key = secrets.token_bytes(32)
+    marker = secrets.token_hex(32)
+
+    def visit(saved: str) -> AppTest:
+        app = AppTest.from_string(script, default_timeout=15)
+        app.session_state.main_key = main_key
+        app.session_state.marker = marker
+        with patch("ui.journal.restore_device", return_value=saved):
+            app.run()
+        assert not app.exception
+        return app
+
+    app = visit("")
+    assert not app.checkbox[0].value
+    app.checkbox[0].check()
+    from ui.journal import setting
+
+    app.text_input[0].input(setting("JOURNAL_PASSWORD"))
+    with patch("ui.journal.write_cookie") as write:
+        app.button[0].click().run()
+        token, name = write.call_args.args
+    assert name == JOURNAL and token and visit(token).get("link_button")
+    assert not visit(token + "x").get("link_button")
+    with patch("ui.journal.write_cookie") as clear:
+        app.button[0].click().run()
+        clear.assert_called_once_with("", JOURNAL)
+    old_marker = marker
+    marker = secrets.token_hex(32)
+    assert not visit(token).get("link_button")
+    marker = old_marker
+    old_main = main_key
+    main_key = secrets.token_bytes(32)
+    assert not visit(token).get("link_button")
+    main_key = old_main
+    monkeypatch.setenv("JOURNAL_PASSWORD", secrets.token_urlsafe())
+    assert not visit(token).get("link_button")

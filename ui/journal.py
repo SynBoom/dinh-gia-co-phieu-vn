@@ -9,6 +9,7 @@ import streamlit as st
 from dotenv import dotenv_values
 
 from auth import Attempts, fingerprint, password
+from device_cookie import JOURNAL, issue, restore_device, valid, write_cookie
 
 ss = st.session_state
 
@@ -51,6 +52,12 @@ def check_session() -> None:
         st.rerun()
 
 
+def device_key(current: bytes) -> bytes:
+    return hmac.digest(
+        ss.auth_version, b"journal-v1" + current + ss.device_marker.encode(), "sha256"
+    )
+
+
 def unlock() -> bool:
     secret = setting("JOURNAL_PASSWORD")
     if not secret or hmac.compare_digest(fingerprint(secret), fingerprint(password())):
@@ -58,10 +65,22 @@ def unlock() -> bool:
         st.warning("Nhật ký đang khóa. Đặt JOURNAL_PASSWORD riêng trong Streamlit Secrets.")
         return False
     current = version()
+    trusted = bool(ss.get("device_marker"))
+    if ss.pop("forget_journal", False):
+        write_cookie("", JOURNAL)
+    elif trusted and "journal_version" not in ss and not ss.get("journal_checked"):
+        saved = restore_device(JOURNAL)
+        if saved:
+            ss.journal_checked = True
+            if valid(saved, device_key(current)):
+                ss.journal_version = current
+                ss.journal_until = time.monotonic() + 1800
     if hmac.compare_digest(current, ss.get("journal_version", b"")) and time.monotonic() < ss.get(
         "journal_until", 0
     ):
         ss.journal_until = time.monotonic() + 1800
+        if ss.pop("journal_issue", False) and trusted:
+            write_cookie(issue(device_key(current)), JOURNAL)
         check_session()
         return True
     if "journal_version" in ss:
@@ -69,11 +88,18 @@ def unlock() -> bool:
     gate = attempts(fingerprint(secret))
     with st.form("journal_login", clear_on_submit=True):
         entered = st.text_input("Mật khẩu riêng của nhật ký", type="password", key="journal_entry")
+        remember = st.checkbox(
+            "Ghi nhớ nhật ký trên thiết bị này", value=False, disabled=not trusted
+        )
+        if not trusted:
+            st.caption("Để ghi nhớ nhật ký, hãy chọn ghi nhớ khi đăng nhập trang chứng khoán.")
         submit = st.form_submit_button("Mở nhật ký", type="primary")
     if gate.until > time.monotonic():
         st.warning("Đã sai 5 lần. Hãy thử lại sau 60 giây.")
     elif submit:
         if gate.submit(fingerprint(secret), entered):
+            ss.journal_issue = remember and trusted
+            ss.forget_journal = not ss.journal_issue
             ss.journal_version = current
             ss.journal_until = time.monotonic() + 1800
             st.rerun()
@@ -95,4 +121,6 @@ def render() -> None:
         )
     if st.button("Khóa nhật ký"):
         lock()
+        ss.forget_journal = True
+        ss.journal_checked = True
         st.rerun()

@@ -121,6 +121,10 @@ class BrowserTest(unittest.TestCase):
                         page.locator(".st-key-comparison_FY").get_by_role("link", name=f":{code})")
                     ).to_have_count(1)
                     expect(page.locator(".st-key-comparison_FY")).to_have_count(1)
+                    expect(page.locator('[data-testid="stApp"]')).to_have_attribute(
+                        "data-test-script-state", "notRunning", timeout=15000
+                    )
+                    expect(page.locator(".quote .quote-credit")).to_have_count(1)
 
             def check_save() -> None:
                 expect(

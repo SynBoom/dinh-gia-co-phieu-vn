@@ -58,3 +58,24 @@ def test_startup_cached_auth(monkeypatch: pytest.MonkeyPatch) -> None:
     app = AppTest.from_file("app.py", default_timeout=30).run()
     assert not app.exception and app.title[0].value == "Đăng nhập"
     assert not app.sidebar and "data" not in app.session_state
+
+
+def test_bare_bookmark_requires_signed_device(monkeypatch: pytest.MonkeyPatch) -> None:
+    from device_cookie import issue
+
+    secret = secrets.token_urlsafe()
+    monkeypatch.setattr(auth, "password", lambda: secret)
+    signed = issue(auth.fingerprint(secret))
+
+    def visit(saved: str) -> AppTest:
+        with patch("device_cookie.restore_device", return_value=saved):
+            return AppTest.from_string(
+                "from auth import require_login\nimport streamlit as st\nrequire_login()\nst.success('OK')",
+                default_timeout=15,
+            ).run()
+
+    assert visit(signed).success
+    assert not visit("").success
+    assert not visit(signed + "x").success
+    secret = secrets.token_urlsafe()
+    assert not visit(signed).success

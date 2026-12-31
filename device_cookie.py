@@ -8,6 +8,7 @@ from functools import lru_cache
 import streamlit as st
 
 COOKIE = "vn_intrinsic_device"
+JOURNAL = "vn_journal_device"
 AGE = 365 * 86400
 
 
@@ -31,7 +32,7 @@ def valid(token: str, password_hash: bytes) -> bool:
     return hmac.compare_digest(signature, expected) and int(payload.split(".")[0]) > time.time()
 
 
-def write_cookie(token: str) -> None:
+def write_cookie(token: str, name: str = COOKIE) -> None:
     component = st.components.v2.component(
         "remember_vn_device",
         js="""
@@ -40,17 +41,30 @@ export default function({data}) {
  if (!secure && !["localhost","127.0.0.1","[::1]"].includes(location.hostname)) return;
  try {
   if(data.token) localStorage.setItem(data.name,data.token);
-  else localStorage.removeItem(data.name);
+  else {
+   localStorage.removeItem(data.name);
+   if (data.main) localStorage.removeItem(data.journal);
+  }
  } catch {}
+ if (!data.main) return;
  if(secure) document.cookie=data.name+"=; Path=/; Max-Age=0; Secure; SameSite=Lax";
  document.cookie = data.name+"="+data.token+"; Path=/; Max-Age="+data.age+(secure?"; Secure; SameSite=None; Partitioned":"; SameSite=Lax");
 }
 """,
     )
-    component(data={"name": COOKIE, "token": token, "age": AGE if token else 0}, key="vn_device")
+    component(
+        data={
+            "name": name,
+            "token": token,
+            "age": AGE if token else 0,
+            "main": name == COOKIE,
+            "journal": JOURNAL,
+        },
+        key="write_" + name,
+    )
 
 
-def restore_device() -> str:
+def restore_device(name: str = COOKIE) -> str:
     component = st.components.v2.component(
         "read_vn_device",
         js="""
@@ -62,5 +76,5 @@ export default function({data,setTriggerValue}) {
 }
 """,
     )
-    result = component(data={"name": COOKIE}, key="vn_device_read", on_saved_change=lambda: None)
+    result = component(data={"name": name}, key="read_" + name, on_saved_change=lambda: None)
     return str(result.saved or "")
