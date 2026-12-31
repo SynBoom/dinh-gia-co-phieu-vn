@@ -96,12 +96,21 @@ def render() -> None:
         reset()
     page = st.segmented_control(
         "Trang",
-        ["Định giá", "Bộ lọc HOSE", "Lịch sử"],
+        ["Định giá", "Bộ lọc HOSE", "Lịch sử", "Nhật ký giao dịch"],
         format_func=lambda x: "Bộ lọc 3 sàn" if x == "Bộ lọc HOSE" else x,
         key="page",
         label_visibility="collapsed",
         selection_mode="single",
     )
+    if page == "Nhật ký giao dịch":
+        from ui.journal import render as journal
+
+        journal()
+        return
+    if "journal_version" in ss:
+        from ui.journal import lock
+
+        lock()
     if page == "Bộ lọc HOSE":
         screening(store, mode, floor, minimum, demo, CONFIG)
     elif page == "Lịch sử":

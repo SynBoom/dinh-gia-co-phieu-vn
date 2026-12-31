@@ -89,3 +89,7 @@ Dùng môi trường riêng, không đặt khóa thật. Lần đầu cần mạ
 ```
 
 Khi đăng nhập trên máy dùng chung, bỏ chọn ghi nhớ và đăng xuất trước khi rời máy. Cookie được ký, không truyền qua đường dẫn. Xem [cẩm nang](HuongDan_BaoTri.md) để kiểm tra nguồn, xử lý xung đột, thay mật khẩu và chạy SymPy, Hypothesis cùng Playwright.
+
+## Nhật ký giao dịch riêng
+
+Sau khi đăng nhập, chọn **Nhật ký giao dịch**. Xem [cấu hình mật khẩu riêng, kho PostgreSQL và phục hồi ảnh](HuongDan_BaoTri.md#nhật-ký-giao-dịch-cá-nhân). Thiếu mật khẩu riêng thì nhật ký khóa. Khi chưa có PostgreSQL chỉ nên dùng thử và xuất bản sao trong phiên.
