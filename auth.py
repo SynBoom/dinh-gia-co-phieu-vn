@@ -130,6 +130,8 @@ def require_login() -> None:
         st.stop()
     if state.get("forgot_device"):
         write_cookie("")
+    elif state.get("restore_failed"):
+        st.caption("Đăng nhập đã lưu không còn hiệu lực. Hãy đăng nhập lại.")
     gate = attempts(version)
     seconds = math.ceil(gate.until - time.monotonic())
     st.title("Đăng nhập · " + TITLE)
@@ -142,6 +144,7 @@ def require_login() -> None:
     elif submit:
         if gate.submit(version, entry):
             state.pop("forgot_device", None)
+            state.pop("restore_failed", None)
             if not remember and "auth" in st.query_params:
                 del st.query_params["auth"]
             state.issue_cookie = remember

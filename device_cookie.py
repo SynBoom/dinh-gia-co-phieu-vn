@@ -37,24 +37,41 @@ def write_cookie(token: str, name: str = COOKIE) -> None:
         "remember_vn_device",
         js="""
 export default function({data,parentElement}) {
+ const report=(text)=>{
+  const line=document.createElement("small");
+  line.setAttribute("role","status");
+  line.textContent=text;
+  parentElement.replaceChildren(line);
+ };
  const secure = location.protocol === "https:";
  if (!secure && !["localhost","127.0.0.1","[::1]"].includes(location.hostname)) return;
+ let local=false, cookie=false;
  try {
   if(data.token) localStorage.setItem(data.name,data.token);
   else {
    localStorage.removeItem(data.name);
    if (data.main) localStorage.removeItem(data.journal);
   }
- } catch {
-  const warning=document.createElement("small");
-  warning.textContent=data.token
-   ? "Trình duyệt chặn bộ nhớ trang. Ghi nhớ có thể không hoạt động khi mở lại."
-   : "Không thể xóa bộ nhớ trang. Hãy xóa dữ liệu trang trong trình duyệt.";
-  parentElement.replaceChildren(warning);
+  local=localStorage.getItem(data.name)===(data.token || null);
+ } catch {}
+ if(data.main) {
+  try {
+   const base=data.name+"="+data.token+"; Path=/; Max-Age="+data.age;
+   const suffix=secure?"; Secure; SameSite=None; Partitioned":"; SameSite=Lax";
+   if(secure && !data.token) document.cookie=base+"; Secure; SameSite=Lax";
+   document.cookie=base+suffix;
+   cookie=document.cookie.split("; ").some(x=>x.startsWith(data.name+"=") && (!data.token || x===data.name+"="+data.token));
+  } catch {}
  }
- if (!data.main) return;
- if(secure) document.cookie=data.name+"=; Path=/; Max-Age=0; Secure; SameSite=Lax";
- document.cookie = data.name+"="+data.token+"; Path=/; Max-Age="+data.age+(secure?"; Secure; SameSite=None; Partitioned":"; SameSite=Lax");
+ if(!data.token) {
+  if(!local || cookie) report("Chưa xác nhận được việc xóa phiên. Hãy xóa dữ liệu trang trên máy dùng chung.");
+ } else if(local) {
+  report(data.main?"Đã lưu đăng nhập trên trình duyệt này.":"Đã lưu đăng nhập nhật ký trên trình duyệt này.");
+ } else if(cookie) {
+  report("Chỉ lưu được cookie. Bộ nhớ trang bị chặn nên không thể ghi nhớ riêng nhật ký.");
+ } else {
+  report("Không lưu được đăng nhập. Hãy kiểm tra quyền lưu dữ liệu của trang trong trình duyệt.");
+ }
 }
 """,
     )
@@ -75,26 +92,33 @@ def restore_device(name: str = COOKIE) -> str:
         "read_vn_device",
         js="""
 export default function({data,setTriggerValue,parentElement}) {
- try {
-  const token=localStorage.getItem(data.name);
-  if(token) {
-   setTriggerValue("saved",token);
-   return;
-  }
-  if (!data.previous) return;
-  const message=document.createElement("small");
-  message.textContent="Không tìm thấy đăng nhập đã lưu trong hồ sơ trình duyệt này. Hãy dùng cùng hồ sơ và kiểm tra chế độ xóa dữ liệu khi đóng.";
-  parentElement.replaceChildren(message);
- } catch {
-  const message=document.createElement("small");
-  message.textContent="Trình duyệt đang chặn bộ nhớ của trang này.";
-  parentElement.replaceChildren(message);
+ let token="", blocked=false;
+ try { token=localStorage.getItem(data.name) || ""; } catch { blocked=true; }
+ if(!token && data.main) {
+  try {
+   const prefix=data.name+"=";
+   token=document.cookie.split("; ").find(x=>x.startsWith(prefix))?.slice(prefix.length) || "";
+  } catch {}
  }
+ const message=document.createElement("small");
+ message.setAttribute("role","status");
+ if(token) {
+  message.textContent="Đang kiểm tra đăng nhập đã lưu…";
+  parentElement.replaceChildren(message);
+  setTriggerValue("saved",token);
+  return;
+ }
+ message.textContent=blocked
+  ? "Trình duyệt đang chặn bộ nhớ của trang này."
+  : data.main
+   ? "Không tìm thấy đăng nhập đã lưu trong trình duyệt này."
+   : "Chưa có đăng nhập nhật ký đã lưu trong trình duyệt này.";
+ parentElement.replaceChildren(message);
 }
 """,
     )
     result = component(
-        data={"name": name, "previous": name == COOKIE and bool(st.query_params.get("auth"))},
+        data={"name": name, "main": name == COOKIE},
         key="read_" + name,
         on_saved_change=lambda: None,
     )

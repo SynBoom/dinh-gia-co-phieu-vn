@@ -77,8 +77,14 @@ def test_six_in_browser(tmp_path: Path) -> None:
                 context = browser.new_context(viewport={"width": 1500, "height": 1000})
                 page = context.new_page()
                 page.goto(url)
+                expect(
+                    page.get_by_text("Không tìm thấy đăng nhập đã lưu", exact=False)
+                ).to_be_visible(timeout=15000)
                 page.get_by_label("Mật khẩu", exact=True).fill(secret)
                 page.get_by_role("button", name="Đăng nhập", exact=True).click()
+                expect(
+                    page.get_by_text("Đã lưu đăng nhập trên trình duyệt này.", exact=True)
+                ).to_be_visible(timeout=15000)
 
                 def lookup(s: str) -> None:
                     page.get_by_role("textbox", name="Mã cổ phiếu").fill(s)
